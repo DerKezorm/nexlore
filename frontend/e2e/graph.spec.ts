@@ -53,9 +53,16 @@ async function treeNote(page: Page, name: string) {
   const tree = page.getByTestId('sidebar-tree')
   const button = tree.getByRole('button', { name, exact: true })
   await expect(tree.getByRole('listitem').first()).toBeVisible()
-  for (let step = 0; step < 40 && !(await button.isVisible()); step++) {
-    await tree.evaluate((element) => element.scrollBy(0, element.clientHeight / 2))
+  // Down to the end of the tree, however many spaces the tests before made (a fixed number of steps ran out when a
+  // test before left more spaces behind, 29.11.2026); stops once the tree scrolls no further.
+  for (let step = 0; step < 1000 && !(await button.isVisible()); step++) {
+    const moved = await tree.evaluate((element) => {
+      const before = element.scrollTop
+      element.scrollBy(0, element.clientHeight / 2)
+      return element.scrollTop !== before
+    })
     await page.waitForTimeout(50)
+    if (!moved && !(await button.isVisible())) break
   }
   return button
 }

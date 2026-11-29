@@ -2,7 +2,7 @@
  * "What's new" (the shared module wasneu since 1.17.0): after an update a banner under the header opens the written
  * text of the version; "Got it" or putting the banner away tells the server, and it stays away. The account `tester`
  * was made in the running version, so the first answer of /api/whats-new is made to come from an older one here: the
- * running version's entry unread, as after an update.
+ * newest written entry unread, as after an update.
  */
 import { expect, test, type Page } from './fixtures'
 import fs from 'node:fs'
@@ -17,7 +17,9 @@ function firstSection(version: string): { title: string; where: string } {
 // Otherwise the service worker answers and page.route sees nothing.
 test.use({ serviceWorkers: 'block' })
 
-async function comeFromAnOlderVersion(page: Page): Promise<string> {
+/** Pretends an update: the running version, and the newest written text (a bugfix release has none of its own, 1.17.2):
+ * the banner names the running version, the window and the about page the text's. */
+async function comeFromAnOlderVersion(page: Page): Promise<{ running: string; text: string }> {
   const history = (await (await page.request.get('/api/whats-new/history?language=en')).json()) as { version: string; entries: { version: string }[] }
   const newest = history.entries[0]!
   await page.route(
@@ -29,14 +31,14 @@ async function comeFromAnOlderVersion(page: Page): Promise<string> {
     },
     { times: 1 },
   )
-  return history.version
+  return { running: history.version, text: newest.version }
 }
 
 test('the banner opens the window, and reading it puts it away for good', async ({ page }) => {
-  const version = await comeFromAnOlderVersion(page)
+  const { running, text: version } = await comeFromAnOlderVersion(page)
   await page.goto('/')
   const banner = page.getByTestId('whats-new-banner')
-  await expect(banner).toContainText(`nexlore ${version} is here.`)
+  await expect(banner).toContainText(`nexlore ${running} is here.`)
   await banner.getByTestId('whats-new-show').click()
   const window = page.getByTestId('whats-new-window')
   const first = firstSection(version)
@@ -54,7 +56,7 @@ test('the banner opens the window, and reading it puts it away for good', async 
 })
 
 test('the banner can be put away without reading, and the about page opens the text again', async ({ page }) => {
-  const version = await comeFromAnOlderVersion(page)
+  const { text: version } = await comeFromAnOlderVersion(page)
   await page.goto('/')
   const banner = page.getByTestId('whats-new-banner')
   const seen = page.waitForResponse((answer) => answer.url().endsWith('/api/whats-new/seen'))
