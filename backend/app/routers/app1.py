@@ -45,16 +45,18 @@ from ..deps import client_ip, readable_spaces
 from ..errors import error
 from ..models import OPERATOR, READ, WRITE, AppOp, DeviceBase, File, GoneFile, Space, Version, utcnow
 from ..models import Account as AccountRow
-from ..services import attachments, cursor, devices, index, logs, looks, paths, rights, vault
+from ..services import attachments, cursor, devices, index, logs, looks, paths, rights, settings_service, vault
 from ..services.devices import Caller
 from ..services.geraete_config import CONFIG, GeraeteStore, Hooks
 from ..services.geraete_config import clock as geraete_clock
 from ..services.geraete_config import send as geraete_send
+from ..services.oidc_store import SqlStore
 from ..services.geraete_config import store as geraete_store
 from ..services.vault import Actor, VaultError
 from ..vendor import nexgeraete
 from ..vendor.nexgeraete import api as geraete_api
 from ..vendor.nexkonten.brake import BRAKE
+from ..vendor.nexoidc import providers
 from . import vault as vault_routes
 from .attachments import FILE_POLICY
 
@@ -189,9 +191,29 @@ def _on_paired(holder: nexgeraete.Holder, paired: nexgeraete.Device) -> None:
             logger.info("Mail about a new device queued device_id=%s", paired.id)
 
 
+#: The interface nexlore speaks at ``/api/app/1`` and the oldest an app may speak with this server.
+API = 1
+MIN_API = 1
+
+
+def hello() -> geraete_api.NexgeraeteHello:
+    """What nexlore answers at ``GET /api/app/1/hello`` (geraete 0.1.6, I30): the first question of an app built on
+    NexKonto, before any key. The route is the module's; the ways to sign in as the sign-in page offers them, the words
+    of what the server offers as in ``me``."""
+    with SessionLocal() as db:
+        ways = []
+        if settings_service.get(db, "password_login"):
+            ways.append("password")
+        if providers.public_list(SqlStore(db)):
+            ways.append("oidc")
+    return geraete_api.NexgeraeteHello(api=API, min_api=MIN_API, version=__version__, sign_in=ways,
+                                       features=list(FEATURES))
+
+
 #: The module's app routes; the four of 1.16.0 are taken out below and stand on ``router`` under their old names.
 _module = geraete_api.app_router(config=CONFIG, store=geraete_store, brake=BRAKE, sender=client_ip,
-                                 on_paired=_on_paired, send=geraete_send, clock=geraete_clock, prefix="/api/app/1")
+                                 on_paired=_on_paired, send=geraete_send, clock=geraete_clock, prefix="/api/app/1",
+                                 hello=hello)
 _OWN = {("POST", "/api/app/1/pairing/{pairing_id}/key"), ("POST", "/api/app/1/pairing/code"),
         ("POST", "/api/app/1/devices"), ("DELETE", "/api/app/1/device")}
 _HANDLERS: dict[tuple[str, str], Any] = {
