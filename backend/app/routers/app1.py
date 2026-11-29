@@ -50,8 +50,8 @@ from ..services.devices import Caller
 from ..services.geraete_config import CONFIG, GeraeteStore, Hooks
 from ..services.geraete_config import clock as geraete_clock
 from ..services.geraete_config import send as geraete_send
-from ..services.oidc_store import SqlStore
 from ..services.geraete_config import store as geraete_store
+from ..services.oidc_store import SqlStore
 from ..services.vault import Actor, VaultError
 from ..vendor import nexgeraete
 from ..vendor.nexgeraete import api as geraete_api
