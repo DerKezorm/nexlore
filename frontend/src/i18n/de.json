@@ -683,9 +683,6 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "language": {
-      "added": "vom Betreiber ergänzt"
-    },
     "spaces": {
       "title": "Bereiche und Rechte",
       "text": "Ein Bereich ist ein Ordner auf der Platte. Wer ihn nicht sehen darf, sieht auch im Graph, in der Suche und bei den Rückverweisen nichts davon, nicht einmal den Titel.",
@@ -1203,8 +1200,7 @@
     },
     "unlinked": "Nicht mehr mit {{name}} verknüpft.",
     "signOutText": "Meldet dich in diesem Browser ab. Andere Geräte bleiben angemeldet.",
-    "profileSaved": "Profil gespeichert.",
-    "languageBrowser": "Wie der Browser"
+    "profileSaved": "Profil gespeichert."
   },
   "members": {
     "title": "Mitglieder von {{space}}",

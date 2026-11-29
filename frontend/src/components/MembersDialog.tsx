@@ -19,7 +19,7 @@ const ROLES: Role[] = ['read', 'write', 'manage']
 const DAYS = ['1', '7', '30'] as const
 
 export function MembersDialog({ space, onClose }: { space: string; onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const dialog = useRef<HTMLDialogElement>(null)
   const [data, setData] = useState<Members | null>(null)
@@ -181,7 +181,7 @@ export function MembersDialog({ space, onClose }: { space: string; onClose: () =
               onSubmit={(event) => {
                 event.preventDefault()
                 void run(async () => {
-                  setMade(await authApi.inviteToSpace(space, inviteRole, Number(days), email.trim(), send, shownAs.trim()))
+                  setMade(await authApi.inviteToSpace(space, inviteRole, Number(days), email.trim(), send, shownAs.trim(), i18n.language))
                   await load()
                 })
               }}

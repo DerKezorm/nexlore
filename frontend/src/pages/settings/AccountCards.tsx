@@ -22,7 +22,7 @@ import { rememberName } from '../../lib/people'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { day } from '../../lib/when'
 import { useAuth } from '../../state/auth'
-import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, PAGES, passwordChanged, screenFields, USERNAME_MAX } from '../../vendor/nexkonten/konten'
+import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, languageField, PAGES, passwordChanged, screenFields, USERNAME_MAX } from '../../vendor/nexkonten/konten'
 import { oidcErrorKey } from '../../vendor/nexoidc/oidc'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
@@ -92,6 +92,7 @@ export function ProfileCard({ me }: { me: Me }) {
     )
   }, [])
 
+  const language = languageField(me.language, languages, t)
   // The provider's name the server kept with the offer (konten 0.3.4); without one the linked provider's, else a word.
   const offerFrom = me.provider_email_from || linked || t('me.profile.providerFallback')
   const takeOffer = (password: string) =>
@@ -249,15 +250,14 @@ export function ProfileCard({ me }: { me: Me }) {
           <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
         </ConfirmDialog>
       )}
-      {/* The language of the account, on every device (empty follows the browser); added languages say so. */}
+      {/* konten 1.2.0: the language the account keeps, on every device and for mails, "" as "As the browser"; never
+          the language the page happens to be in. Added languages say so. */}
       <SelectField
-        label={t(pagePart('profile', 'language').title)}
-        value={me.language}
+        label={t(FIELDS.language.label)}
+        value={language.value}
+        hints={[t(FIELDS.language.hint)]}
         data-testid="language-select"
-        options={[
-          { value: '', label: t('me.languageBrowser') },
-          ...languages.map((option) => ({ value: option.code, label: option.added ? `${option.name} (${t('settings.language.added')})` : option.name })),
-        ]}
+        options={language.choices}
         onChange={(event) => {
           const code = event.target.value
           void action.run(() => setLanguage(code), '')

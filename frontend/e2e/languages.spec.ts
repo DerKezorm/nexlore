@@ -40,7 +40,7 @@ test('the operator language is offered, falls back to English where it has no te
     await page.goto('/settings')
     // The language is a field of the profile (the shared account module), empty follows the browser.
     const select = page.getByTestId('profile-card').getByLabel('Language', { exact: true })
-    await expect(select.locator('option')).toHaveText(['As the browser', 'Deutsch', 'English', 'Español (added by the operator)'])
+    await expect(select.locator('option')).toHaveText(['As the browser', 'Deutsch', 'English', 'Español (by the operator)'])
     // The interface speaks it at once, the account keeps it after: the reload below must not cut that off.
     const kept = page.waitForResponse((answer) => answer.url().endsWith('/api/me/language') && answer.request().method() === 'PUT')
     await select.selectOption('es')
