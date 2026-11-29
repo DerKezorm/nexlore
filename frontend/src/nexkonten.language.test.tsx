@@ -120,3 +120,15 @@ describe("the app's field language (nexkonten 1.2.0)", () => {
     }
   })
 })
+
+describe('saving "As the browser" (nexlore)', () => {
+  it('lets the page follow the browser again and forgets the choice kept in this browser', async () => {
+    vi.stubGlobal('navigator', { ...navigator, languages: ['de-AT', 'en'], language: 'de-AT' })
+    await changeLanguage('en')
+    expect(localStorage.getItem('nexlore.language')).toBe('en')
+    await changeLanguage(LANGUAGE_BROWSER)
+    expect(i18n.language).toBe('de')
+    expect(document.documentElement.lang).toBe('de')
+    expect(localStorage.getItem('nexlore.language')).toBeNull()
+  })
+})
