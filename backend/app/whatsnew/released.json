@@ -126,5 +126,9 @@
   "1.17.0": {
     "de": "sha256-/V/kgd/LAyCB4mPRjiXQS11+zTp20qPmLbU3xldi6N4=",
     "en": "sha256-JrG2UvQHEqofSzlWi6O9RaQfXlw21zVa6WZGaUYwDns="
+  },
+  "1.17.1": {
+    "de": "sha256-PpF5rVrnJoMSb6ydf5OcmKK6MvHdDTc76xMvi0sOk2k=",
+    "en": "sha256-igr18P5nozNbIoNtykZR1xv13rIsPcR6L2tNEFkZj5I="
   }
 }
