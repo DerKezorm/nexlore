@@ -323,6 +323,27 @@ def test_me_and_changes_tell_which_spaces_hide_their_attachment_folders(world: W
     assert hidden(world.changes(world.last())) == {"Garden": True, "Shared": False}
 
 
+def test_me_and_changes_tell_where_each_space_keeps_its_daily_notes(world: World) -> None:
+    """The app makes the daily note offline: it needs the folder, the name's pattern and the template, as the managers
+    set them for the web's ``POST /api/daily``."""
+    def daily(answer: dict[str, Any]) -> dict[str, tuple[str, str, str, str]]:
+        return {space["name"]: (space["daily_folder"], space["daily_format"], space["daily_template"],
+                                space["template_folder"]) for space in answer["spaces"]}
+
+    assert daily(world.get("/api/app/1/me").json()) == {
+        "Garden": ("Daily", "YYYY-MM-DD", "", "Templates"), "Shared": ("Daily", "YYYY-MM-DD", "", "Templates")}
+    changed = world.anna.put("/api/spaces/Garden/options", json={
+        "daily_folder": "Journal/Tage", "daily_format": "YYYY/MM/DD.MM.YYYY", "daily_template": "Vorlagen/Tag.md",
+        "template_folder": "Vorlagen"})
+    assert changed.status_code == 200, changed.text
+    want = ("Journal/Tage", "YYYY/MM/DD.MM.YYYY", "Vorlagen/Tag.md", "Vorlagen")
+    assert daily(world.get("/api/app/1/me").json())["Garden"] == want
+    assert daily(world.changes(world.last()))["Garden"] == want
+    # None at all: the daily notes at the top of the space.
+    assert world.anna.put("/api/spaces/Garden/options", json={"daily_folder": ""}).status_code == 200
+    assert daily(world.get("/api/app/1/me").json())["Garden"][0] == ""
+
+
 # --- S3: reading -------------------------------------------------------------------------------------------------
 
 

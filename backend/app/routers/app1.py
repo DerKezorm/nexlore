@@ -45,7 +45,20 @@ from ..deps import client_ip, readable_spaces
 from ..errors import error
 from ..models import OPERATOR, READ, WRITE, AppOp, DeviceBase, File, GoneFile, Space, Version, utcnow
 from ..models import Account as AccountRow
-from ..services import attachments, cursor, devices, index, logs, looks, paths, rights, settings_service, vault
+from ..services import (
+    attachments,
+    cursor,
+    devices,
+    everyday,
+    index,
+    logs,
+    looks,
+    paths,
+    rights,
+    settings_service,
+    spaceopts,
+    vault,
+)
 from ..services.devices import Caller
 from ..services.geraete_config import CONFIG, GeraeteStore, Hooks
 from ..services.geraete_config import clock as geraete_clock
@@ -274,6 +287,14 @@ class SpaceOut(BaseModel):
     icon: str | None = None
     #: The space's managers leave the attachment folders out of the folder listings (issue #17).
     hide_attachments: bool = False
+    #: Where the space keeps its daily notes and how it names them, as the managers set it (``/api/spaces/{name}/
+    #: options``): the folder in the space ("" for its top), the name's pattern (``dayname``: ``YYYY-MM-DD``,
+    #: ``YYYY/MM/YYYY-MM-DD``), the note a new daily note is made from ("" for none, a path in the space) and the
+    #: templates' folder. The app makes daily notes offline the way ``POST /api/daily`` does.
+    daily_folder: str = spaceopts.DEFAULTS["daily_folder"]
+    daily_format: str = spaceopts.DEFAULTS["daily_format"]
+    daily_template: str = ""
+    template_folder: str = spaceopts.DEFAULTS["template_folder"]
 
 
 class MeOut(BaseModel):
@@ -294,9 +315,19 @@ def _spaces(found: Caller) -> list[SpaceOut]:
     listed = vault_routes.spaces(found.account)
     with SessionLocal() as db:
         seen = looks.of_spaces(db, {space.id for space in listed})
-    return [SpaceOut(id=space.id, name=space.name, role=space.role, color=seen.get(space.name, {}).get("", {}).get(
-        "color"), icon=seen.get(space.name, {}).get("", {}).get("icon"), hide_attachments=space.hide_attachments)
-        for space in listed]
+        found = everyday.all_options(db, {space.id for space in listed})
+    options = {space_id: opts for space_id, (_name, opts) in found.items()}
+    out = []
+    for space in listed:
+        look = seen.get(space.name, {}).get("", {})
+        opts = options.get(space.id, spaceopts.DEFAULTS)
+        out.append(SpaceOut(
+            id=space.id, name=space.name, role=space.role, color=look.get("color"), icon=look.get("icon"),
+            hide_attachments=space.hide_attachments, daily_folder=opts["daily_folder"],
+            daily_format=opts["daily_format"] or spaceopts.DEFAULTS["daily_format"],
+            daily_template=opts["daily_template"], template_folder=opts["template_folder"],
+        ))
+    return out
 
 
 @router.get("/me", response_model=MeOut, summary="The account, this device, the spaces it reads, what is offered")

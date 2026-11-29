@@ -14,11 +14,15 @@
     "more",
     "spaces",
     "spaces.color",
+    "spaces.daily_folder",
+    "spaces.daily_format",
+    "spaces.daily_template",
     "spaces.hide_attachments",
     "spaces.icon",
     "spaces.id",
     "spaces.name",
-    "spaces.role"
+    "spaces.role",
+    "spaces.template_folder"
   ],
   "GET /api/app/1/files/{file_id}": [],
   "GET /api/app/1/me": [
@@ -35,11 +39,15 @@
     "pasted_name",
     "spaces",
     "spaces.color",
+    "spaces.daily_folder",
+    "spaces.daily_format",
+    "spaces.daily_template",
     "spaces.hide_attachments",
     "spaces.icon",
     "spaces.id",
     "spaces.name",
     "spaces.role",
+    "spaces.template_folder",
     "uploaded_name",
     "version"
   ],
