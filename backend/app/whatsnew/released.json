@@ -134,5 +134,9 @@
   "1.18.0": {
     "de": "sha256-W7nrlkEYFAvWtA+zeBsswH7rqByv5huqv4VCmdpeuGY=",
     "en": "sha256-+5QUIevgLaUR2+Aie0d/2JbyVcgc/1wibB49oYfobrU="
+  },
+  "1.19.0": {
+    "de": "sha256-M9HBLwy4BXX3H5RFHKrVYQ1WVaZcQwQX7HXqqy5iCnQ=",
+    "en": "sha256-2cYYgeTqSjAIHzQpjCGL61UeASKVSmoOnrMQrcP3hus="
   }
 }

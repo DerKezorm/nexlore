@@ -804,5 +804,31 @@
       "Mit der alten Karte sind die Brotkrumen, das Ausblenden von Bereichen und „Tagesnotizen zeigen“ weggefallen; die Karte zeigt immer einen ganzen Bereich ohne seinen Eingang.",
       "Für die iPhone- und iPad-App liefert nexlore die Gruppen nach Tags und Themen schon mit; die App zeigt sie mit ihrer nächsten Version."
     ]
+  },
+  "1.20.0": {
+    "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus: Du wählst Personen an ihrem Profilbild, und ein geteilter Bereich ist sofort da.",
+    "sections": [
+      {
+        "title": "Ein Bereich, ein Dialog „Teilen“",
+        "where": "Einstellungen › Bereiche › Teilen",
+        "body": "Oben suchst du nach Name oder ganzer Mailadresse, darunter stehen alle Konten des Servers mit Bild und Namen. Ein Tipp teilt den Bereich mit dem Recht, das darüber gewählt ist. Unter „Hat Zugriff“ änderst du das Recht je Person oder nimmst es zurück. Auch im Rechtsklick auf einen Bereich in der Seitenleiste."
+      },
+      {
+        "title": "Lesen, Bearbeiten, Verwalten",
+        "where": "Bereiche",
+        "body": "Die Rechte heißen wie in den anderen nex-Apps: „Schreiben“ heißt jetzt „Bearbeiten“ und darf dasselbe wie vorher. Wer verwaltet, teilt den Bereich. Der letzte Verwalter bleibt, und niemand ändert sein eigenes Recht."
+      },
+      {
+        "title": "Geteilt heißt: gleich da",
+        "where": "Seitenleiste › Neu",
+        "body": "Wer einen Bereich bekommt, hat ihn sofort in der Seitenleiste und unter „Neu“ einen Hinweis mit „Verlassen“. Hat die Person Mail für Einladungen eingeschaltet, kommt dazu die Mail „X hat Y mit dir geteilt“. Offene Einladungen von vorher lassen sich weiter annehmen."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Neue Personen lädt nur der Betreiber unter Einstellungen › Server › Konten ein; der Dialog sagt das und verlinkt Betreiber dorthin.",
+      "Die iPhone-App kann über dieselben Wege teilen (`/api/app/1/sharing`, Fähigkeit `shares`) und zeigt die Profilbilder aller Konten.",
+      "Öffentliche Seiten bleiben, wie sie sind. `/api/v1/spaces` nennt zum Recht `role` neu `level` mit den neuen Namen."
+    ]
   }
 }

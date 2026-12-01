@@ -804,5 +804,31 @@
       "With the old map the breadcrumbs, hiding spaces and \"Show daily notes\" are gone; the map always shows one whole space without its inbox.",
       "For the iPhone and iPad app nexlore already hands out the groups by tags and topics; the app shows them with its next version."
     ]
+  },
+  "1.20.0": {
+    "lead": "Sharing now looks the same in every nex app: you pick people by their profile picture, and a shared space is there at once.",
+    "sections": [
+      {
+        "title": "One space, one dialog “Share”",
+        "where": "Settings › Spaces › Share",
+        "body": "At the top you search by name or a whole mail address; below are all accounts of the server with picture and name. A tap shares the space with the access chosen above. Under “Has access” you change the access per person or take it back. Also in the right-click on a space in the sidebar."
+      },
+      {
+        "title": "Read, Edit, Manage",
+        "where": "Spaces",
+        "body": "The rights have the names of the other nex apps: “Write” is now “Edit” and may do the same as before. Whoever manages shares the space. The last manager stays, and nobody changes their own right."
+      },
+      {
+        "title": "Shared means: there at once",
+        "where": "Sidebar › New",
+        "body": "Whoever gets a space has it in the sidebar at once, and a notice under “New” with “Leave”. If the person switched on mail for invitations, the mail “X shared Y with you” comes along. Open invitations from before can still be accepted."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Only the operator invites new people, under Settings › Server › Accounts; the dialog says so and links operators there.",
+      "The iPhone app can share the same way (`/api/app/1/sharing`, feature `shares`) and shows the profile pictures of all accounts.",
+      "Public pages stay as they are. `/api/v1/spaces` names the new `level` with the new names next to `role`."
+    ]
   }
 }
