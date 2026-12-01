@@ -59,6 +59,7 @@ from .routers import search as search_router
 from .routers import server_mail as server_mail_router
 from .routers import server_signin as server_signin_router
 from .routers import settings as settings_router
+from .routers import sharing as sharing_router
 from .routers import themes as themes_router
 from .routers import totp as totp_router
 from .routers import v1 as v1_router
@@ -76,6 +77,7 @@ from .services import (
     oidc_store,
     post_store,
     settings_service,
+    teilen_store,
     totp,
     updates,
     watcher,
@@ -294,6 +296,11 @@ app.include_router(_wasneu_api.router(viewer=auth.whats_new_viewer))
 # browser routes are in it: the module's bodies are ``Nexgeraete…`` (G59) and rename none of nexlore's (E53).
 app.include_router(app1_router.module_router)
 app.include_router(app_pairing_router.module_router)
+# The shared module teilen (0.1.0, nexlore 1.20.0): the dialog "Share" of a space under ``/api/sharing`` (page) and
+# ``/api/app/1/sharing`` (app, out of the description like the module routes above).
+teilen_store.configure()
+app.include_router(sharing_router.browser_router())
+app.include_router(sharing_router.app_router())
 # The shared module verbinden (0.1.3): ``/.well-known/nex-app`` and ``/api/connect/…`` (nexlore hosts nexnotes).
 app.include_router(verbinden_router.router)
 # The shared AI module (ki 0.1.1): Server › KI-Anbieter (``/api/server/ai``) and Mein Konto › KI (``/api/me/ai``).

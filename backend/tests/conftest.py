@@ -80,6 +80,28 @@ def _nearest_conftest(path: Path) -> None:
             return
 
 
+#: The cases of the contract of the shared module teilen written for a thing with an owner: the owner on top of the
+#: dialog and never among "Has access", ``share_owner``, ``level_of`` "owner". A space has none, and whoever made it is
+#: one of its managers in "Has access": the module answers by its rules for things without an owner
+#: (``tests/nexteilen_adapter.py``). They run, and must fail (``strict``): a contract that starts to fit spaces shows
+#: up here. ``tests/test_teilen.py`` checks what a space answers instead.
+TEILEN_OWNER_ONLY = frozenset({
+    "test_the_owner_sees_the_dialog_with_levels_of_the_module_and_itself_on_top",
+    "test_nobody_shares_with_the_owner_or_a_blocked_or_unknown_account",
+    "test_a_person_leaves_on_its_own_and_the_owner_cannot",
+    "test_the_checks_of_the_module_agree_with_the_app",
+    "test_sharing_gives_access_in_the_app_and_mails_the_person_once",
+    "test_taking_a_share_back_ends_the_access_at_once",
+})
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    for item in items:
+        if item.path.parent.name == "nexteilen" and item.name in TEILEN_OWNER_ONLY:
+            item.add_marker(pytest.mark.xfail(reason="a space has no owner (teilen 0.1.0 contract, see adapter)",
+                                              strict=True))
+
+
 def pytest_collectstart(collector: pytest.Collector) -> None:
     if isinstance(collector, pytest.Module):
         _nearest_conftest(collector.path)

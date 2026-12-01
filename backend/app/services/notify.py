@@ -2,10 +2,10 @@
 mail server, by mail.
 
 Six occasions, each switched per account: ``mention`` (somebody names you with @ in a comment, or answers in a thread
-you take part in), ``invite`` (an invitation into a space), ``approval`` (an AI program waits for your yes, block Y),
-``tasks`` (once a day at a time of your choosing: what is due today or overdue) and ``operator`` (for operators: a
-backup failed, a newer version is out, the disk runs full); and ``tokens`` (an API token runs out within a week,
-once per token).
+you take part in), ``invite`` (a space shared with you; until 1.19.0 an invitation into one), ``approval`` (an AI
+program waits for your yes, block Y), ``tasks`` (once a day at a time of your choosing: what is due today or
+overdue) and ``operator`` (for operators: a backup failed, a newer version is out, the disk runs full); and ``tokens``
+(an API token runs out within a week, once per token).
 
 **The webhook is always open**: an address of the account's choosing, http or https, kept encrypted
 and never shown again in full. It gets a small JSON body (``app``, ``event``, ``title``, ``message``, ``url``,
@@ -91,6 +91,13 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
     "invite": {
         "en": ("{who} invites you into {space}", "Answer under New in nexlore."),
         "de": ("{who} lädt dich in {space} ein", "Antworte unter „Neu“ in nexlore."),
+    },
+    #: A space shared with the account (1.20.0, the shared module teilen). Only the webhook says it: the mail is the
+    #: module's ("X shared Y with you", ``services/teilen_store.TeilenStore.notify``).
+    "shared": {
+        "en": ("{who} shared {space} with you", "It is in your sidebar now; you can leave it under New in nexlore."),
+        "de": ("{who} hat {space} mit dir geteilt",
+               "Er steht jetzt in deiner Seitenleiste; verlassen kannst du ihn unter „Neu“ in nexlore."),
     },
     "approval": {
         "en": ("{key} waits for your approval", "Tool: {tool}"),
@@ -248,9 +255,10 @@ def reaches(account: Account | None) -> bool:
 
 
 def deliver(account_id: int, event: str, said: Words, path: str = "", priority: int = 3, *,
-            at_once: bool = False) -> dict[str, str]:
+            at_once: bool = False, mail: bool = True) -> dict[str, str]:
     """Send one notification now, through every way the account has. Returns how each went (for the test button).
-    The mail goes into the outbox of the post module, or at once with ``at_once`` (the test: its answer counts)."""
+    The mail goes into the outbox of the post module, or at once with ``at_once`` (the test: its answer counts);
+    ``mail`` False: the webhook only (the mail goes another way, a space shared through the module)."""
     from ..vendor import nexpost
     from .post_store import PostStore
 
@@ -263,7 +271,7 @@ def deliver(account_id: int, event: str, said: Words, path: str = "", priority: 
             return outcome
         mine = choices(account)
         hook = webhook_of(account)
-        email = account.email if mine["email"] and account.email and kontenpost.configured(db) else ""
+        email = account.email if mail and mine["email"] and account.email and kontenpost.configured(db) else ""
         url = _link(path) if path else ""
         if hook:
             body = {"app": "nexlore", "event": event, "title": title, "message": message, "url": url,
@@ -290,8 +298,9 @@ def deliver(account_id: int, event: str, said: Words, path: str = "", priority: 
     return outcome
 
 
-def send(account_id: int, event: str, said: Words, path: str = "", priority: int = 3) -> None:
-    """A notification for one account, if it wants this occasion; sent in the background."""
+def send(account_id: int, event: str, said: Words, path: str = "", priority: int = 3, *, mail: bool = True) -> None:
+    """A notification for one account, if it wants this occasion; sent in the background. ``mail`` False: the
+    webhook only."""
     if event not in EVENTS:
         raise ValueError(event)
     with SessionLocal() as db:
@@ -301,12 +310,12 @@ def send(account_id: int, event: str, said: Words, path: str = "", priority: int
             return
         if event == "operator" and account.role != OPERATOR:
             return
-        if not account.notify_webhook_enc and not (choices(account)["email"] and account.email):
+        if not account.notify_webhook_enc and not (mail and choices(account)["email"] and account.email):
             return
     if not _room_for(account_id):
         return
     if INLINE:
-        deliver(account_id, event, said, path, priority)
+        deliver(account_id, event, said, path, priority, mail=mail)
         return
     global _waiting
     with _counts_lock:
@@ -314,7 +323,7 @@ def send(account_id: int, event: str, said: Words, path: str = "", priority: int
             logger.warning("Notification dropped: %s are waiting already", MAX_WAITING)
             return
         _waiting += 1
-    _worker.submit(_safely, account_id, event, said, path, priority)
+    _worker.submit(_safely, account_id, event, said, path, priority, mail=mail)
 
 
 def _room_for(account_id: int) -> bool:
@@ -341,10 +350,10 @@ def forget() -> None:
         _waiting = 0
 
 
-def _safely(*args: Any) -> None:
+def _safely(*args: Any, **named: Any) -> None:
     global _waiting
     try:
-        deliver(*args)
+        deliver(*args, **named)
     except Exception:
         logger.exception("Notification failed")
     finally:

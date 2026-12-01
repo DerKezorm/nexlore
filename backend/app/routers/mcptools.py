@@ -26,7 +26,7 @@ from sqlalchemy import select
 from ..db import SessionLocal
 from ..deps import need
 from ..models import MANAGE, READ, WRITE, McpKey, Space
-from ..services import attachments, looks, paths
+from ..services import attachments, looks, paths, rights
 from ..services.mcp import Caller
 from ..services.vault import Actor
 from . import attachments as attachments_routes
@@ -147,7 +147,8 @@ def list_members(ctx: Context, args: dict[str, Any]) -> Any:
         if space_id is None:
             raise ToolError("Not found.")
         rows = members_routes._members(db, space_id)
-        return [{"name": person.name, "role": membership.role} for membership, person in rows]
+        # The right by the names of the shared module teilen (1.20.0): read, edit (``write`` before), manage.
+        return [{"name": person.name, "role": rights.normal_role(membership.role)} for membership, person in rows]
 
 
 def list_shares(ctx: Context, args: dict[str, Any]) -> Any:
@@ -460,7 +461,9 @@ def _tool(name: str, group: str, level: str, description: str, schema: dict[str,
 
 
 _THREAD = {"type": "integer", "minimum": 1, "description": "The thread, as read_comments gave it."}
-_ROLE = {"enum": ["read", "write", "manage"]}
+#: The rights of a space by the names of the shared module teilen (1.20.0); ``write`` of before counts as ``edit``.
+_ROLE = {"enum": ["read", "edit", "manage", "write"],
+         "description": "read, edit (notes, files, the trash) or manage (sharing too); write is the old name of edit."}
 
 EXTRA_TOOLS: list[dict[str, Any]] = [
     _tool(
@@ -793,7 +796,7 @@ EXTRA_TOOLS: list[dict[str, Any]] = [
         "invite_member",
         "risky",
         "write",
-        "Invite an account by its name into a space you manage.",
+        "Share a space you manage with an account, by its name: it has the space at once and finds a notice under New.",
         _schema(["space", "person", "role"], space=_SPACE, person={"type": "string", "maxLength": 64}, role=_ROLE),
         invite_member,
     ),
@@ -801,7 +804,7 @@ EXTRA_TOOLS: list[dict[str, Any]] = [
         "set_member_role",
         "risky",
         "write",
-        "Change the right of a member of a space you manage.",
+        "Change the right of a member of a space you manage (not your own).",
         _schema(["space", "person", "role"], space=_SPACE, person={"type": "string", "maxLength": 64}, role=_ROLE),
         set_member_role,
     ),
@@ -809,7 +812,7 @@ EXTRA_TOOLS: list[dict[str, Any]] = [
         "remove_member",
         "risky",
         "write",
-        "Take an account out of a space you manage.",
+        "Take an account out of a space you manage; your own name leaves it (the last manager stays).",
         _schema(["space", "person"], space=_SPACE, person={"type": "string", "maxLength": 64}),
         remove_member,
     ),

@@ -715,7 +715,7 @@
       "none": "No spaces yet.",
       "newName": "Name of a new space",
       "create": "Create",
-      "members": "Members",
+      "members": "Share",
       "delete": "Delete space",
       "deleteTitle": "Delete the space {{space}}?",
       "deleteText": "Every note and file of the space goes into the trash, and the space disappears for all its members. From the trash it comes back with its members for 30 days."
@@ -1151,7 +1151,7 @@
   },
   "roles": {
     "read": "Read",
-    "write": "Write",
+    "edit": "Edit",
     "manage": "Manage"
   },
   "auth": {
@@ -1228,38 +1228,20 @@
     "languageBrowser": "As the browser"
   },
   "members": {
-    "title": "Members of {{space}}",
+    "title": "Rights in {{space}}",
     "resetOnly": "You do not read this space. As the operator you can change rights, not give yourself one.",
-    "you": "(you)",
     "roleOf": "Right of {{name}}",
-    "leave": "Leave",
     "remove": "Remove {{name}}",
     "removeShort": "Remove",
     "none": "No members yet.",
     "role": "Right",
     "add": "Add",
     "invite": {
-      "title": "Invite",
-      "text": "A link to pass on. Whoever follows it makes an account, or joins with the one they have.",
-      "valid": "Valid for",
       "days_one": "{{count}} day",
       "days_other": "{{count}} days",
-      "email": "Mail address (optional)",
-      "noMail": "Without a mail server nexlore sends nothing: copy the link and pass it on yourself.",
-      "send": "Send the link by mail",
-      "create": "Create invitation link",
       "copy": "Copy",
-      "sent": "Sent to {{email}}.",
-      "once": "The link works once. It is shown only now.",
-      "until": "until {{when}}",
-      "withdraw": "Withdraw"
-    },
-    "lastManagerRole": "You are the only one who may manage this space. If you give that up, only the operator can manage it afterwards, and you cannot invite anybody any more.",
-    "lastManagerLeave": "You are the only one who may manage this space. If you leave, only the operator can manage it afterwards.",
-    "changeAnyway": "Give it up anyway",
-    "leaveAnyway": "Leave anyway",
-    "inviteName": "Invite",
-    "invitedName": "If there is an account “{{name}}”, it finds the invitation under “New” and accepts or declines it."
+      "until": "until {{when}}"
+    }
   },
   "share": {
     "button": "Share",
@@ -1310,11 +1292,12 @@
     },
     "spaces": {
       "title": "All spaces",
-      "text": "Names and members only. You read a space only if you are in it or it has no members. You can put another account into a space or take its last member out, which makes it yours; every member and the account concerned are told under “New”.",
+      "text": "Names and members only. You read a space only if you are in it or it has no members. Spaces you manage you share like anybody; in the others you can put an account in or take the last member out, which makes the space yours; every member and the account concerned are told under “New”.",
       "yours": "no members, so it is yours",
       "members_one": "{{count}} member · managed by {{managers}}",
       "members_other": "{{count}} members · managed by {{managers}}",
-      "rights": "Rights"
+      "rights": "Rights",
+      "share": "Share"
     },
     "signIn": {
       "twoFactor": "Require a second factor",
@@ -1846,7 +1829,7 @@
     "copyLink": "Copy wiki link",
     "copied": "Copied: {{text}}",
     "trash": "Move to trash …",
-    "spaceSettings": "Members and settings",
+    "spaceSettings": "Space settings",
     "look": "Symbol and colour …",
     "asTemplate": "Save as template …",
     "favorite": "Add to favorites",
@@ -1855,7 +1838,8 @@
     "zip": "Download as ZIP",
     "coverflow": "Show as cover flow",
     "hideAttachments": "Hide attachment folders",
-    "showAttachments": "Show attachment folders"
+    "showAttachments": "Show attachment folders",
+    "shareSpace": "Share …"
   },
   "editorMenu": {
     "openLink": "Open the note",
@@ -2228,6 +2212,7 @@
   },
   "notices": {
     "invite": "{{actor}} invites you into “{{space}}” ({{role}})",
+    "shared": "{{actor}} shared “{{space}}” with you ({{role}})",
     "operator_added": "The operator {{actor}} put {{subject}} into “{{space}}” ({{role}})",
     "operator_role": "The operator {{actor}} changed the right of {{subject}} in “{{space}}” ({{role}})",
     "operator_removed": "The operator {{actor}} took {{subject}} out of “{{space}}”",
@@ -2238,7 +2223,8 @@
     "operator_email_removed": "The operator {{actor}} removed your mail address",
     "toProfile": "To the profile",
     "operator_unlinked": "The operator {{actor}} unlinked your account from {{subject}}",
-    "toSecurity": "To sign-in providers"
+    "toSecurity": "To sign-in providers",
+    "leave": "Leave"
   },
   "homeSpace": {
     "title": "Main space",
@@ -2364,7 +2350,7 @@
     "occasionsText": "Each one on its own. A notification names the note and who did something, never what a note or comment says.",
     "occasion": {
       "mention": "Names and answers",
-      "invite": "Invitations",
+      "invite": "Shared spaces",
       "approval": "Approvals for AI programs",
       "tasks": "Tasks of the day",
       "operator": "Server troubles",
@@ -2372,7 +2358,7 @@
     },
     "occasionHint": {
       "mention": "Somebody names you with @ in a comment, or answers in a thread you take part in.",
-      "invite": "An invitation into a space waits for your answer.",
+      "invite": "Somebody shares a space with you.",
       "approval": "An AI program waits for your yes.",
       "tasks": "Once a day at the time below: what is due today or overdue.",
       "operator": "For operators: a backup failed, a newer version is out, the disk runs full.",

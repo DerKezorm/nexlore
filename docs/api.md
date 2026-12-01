@@ -99,10 +99,12 @@ The token's account and limits. Good for a "test connection" button.
 ### `GET /api/v1/spaces`
 
 ```json
-[{"name": "Garden", "role": "manage", "notes": 42, "daily_folder": "Daily", "template_folder": "Templates"}]
+[{"name": "Garden", "role": "manage", "level": "manage", "notes": 42, "daily_folder": "Daily",
+  "template_folder": "Templates"}]
 ```
 
-`role` is the account's right: `read`, `write` or `manage`.
+`level` is the account's right: `read`, `edit` or `manage` (since 1.20.0, the names every nex app shares with).
+`role` says the same with the names of before, `read`, `write` or `manage`, for programs that read it.
 
 ### `GET /api/v1/folder?path=Garden&offset=0&limit=200`
 

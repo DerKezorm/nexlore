@@ -1,4 +1,4 @@
-/** The own spaces: the right in each, members, leaving, deleting, and a new one. */
+/** The own spaces: the right in each, sharing (the dialog of the shared module teilen), leaving, deleting, and a new one. */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,7 +6,7 @@ import { authApi, vaultApi } from '../../api/client'
 import { useAuth } from '../../state/auth'
 import { useStore } from '../../state/store'
 import { ConfirmDialog } from '../../vendor/nexui'
-import { MembersDialog } from '../MembersDialog'
+import { SpaceShareDialog } from '../SpaceShareDialog'
 import { SpaceOptionsDialog } from '../SpaceOptionsDialog'
 import { Button, Card, Feedback } from './ui'
 import { useAction } from './useAction'
@@ -16,7 +16,7 @@ export function SpacesCard() {
   const { me } = useAuth()
   const { spaces, reload } = useStore()
   const [name, setName] = useState('')
-  const [members, setMembers] = useState<string | null>(null)
+  const [sharing, setSharing] = useState<{ id: number; name: string } | null>(null)
   const [everyday, setEveryday] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const { busy, problem, run } = useAction()
@@ -31,7 +31,7 @@ export function SpacesCard() {
             <span className="text-xs text-mist-500">{t('settings.spaces.count', { count: space.notes })}</span>
             <span className="ml-auto flex flex-wrap gap-1.5">
               {space.role === 'manage' && (
-                <Button small onClick={() => setMembers(space.name)}>
+                <Button small onClick={() => setSharing({ id: space.id, name: space.name })}>
                   {t('settings.spaces.members')}
                 </Button>
               )}
@@ -54,7 +54,7 @@ export function SpacesCard() {
                     await reload()
                   })}
                 >
-                  {t('members.leave')}
+                  {t('notices.leave')}
                 </Button>
               )}
             </span>
@@ -86,11 +86,12 @@ export function SpacesCard() {
         </Button>
       </form>
       <Feedback problem={problem} />
-      {members && (
-        <MembersDialog
-          space={members}
+      {sharing && (
+        <SpaceShareDialog
+          spaceId={sharing.id}
+          name={sharing.name}
           onClose={() => {
-            setMembers(null)
+            setSharing(null)
             void reload()
           }}
         />

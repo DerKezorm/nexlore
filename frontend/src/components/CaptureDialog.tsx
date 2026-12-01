@@ -24,7 +24,7 @@ export function CaptureDialog({ text: given = '', onClose }: { text?: string; on
   const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const { spaces } = useStore()
-  const writable = spaces.filter((item) => item.role === 'write' || item.role === 'manage').map((item) => item.name)
+  const writable = spaces.filter((item) => item.role === 'edit' || item.role === 'manage').map((item) => item.name)
   const { me } = useAuth()
   const location = useLocation()
   // Chosen here for this entry only; until then the open space, else the main space (both may load after opening).

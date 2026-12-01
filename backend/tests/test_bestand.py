@@ -385,7 +385,8 @@ def test_the_invitation_by_name_can_still_be_accepted(bestand):
     assert len(offen) == 1 and offen[0]["space"] == RAUM
     assert klient.post(f"/api/notices/{offen[0]['id']}/accept").status_code == 200
     raeume = {r["name"]: r.get("role") for r in klient.get("/api/spaces").json()}
-    assert raeume.get(RAUM) == "write", raeume
+    # The right of the invitation was "write" in 1.16.0; since 1.20.0 it is "edit" (``db.rename_rights``).
+    assert raeume.get(RAUM) == "edit", raeume
 
 
 def test_the_waiting_address_still_takes_its_link(bestand):

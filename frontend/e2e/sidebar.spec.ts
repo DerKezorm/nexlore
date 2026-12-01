@@ -194,7 +194,11 @@ test('the + beside SPACES makes a space, which its maker manages', async ({ page
   await expect(plot.locator('[data-look="l:bike"]')).toHaveCSS('color', 'rgb(251, 113, 133)')
   expect(fs.statSync(onDisk('Aa plot')).isDirectory()).toBe(true)
   await row(page, 'Aa plot').click({ button: 'right' })
-  await expect(page.getByRole('menuitem', { name: 'Members and settings' })).toBeVisible()
+  // Its manager shares it right from here (the dialog of the shared module teilen, 1.20.0).
+  await expect(page.getByRole('menuitem', { name: 'Space settings' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Share …' }).click()
+  await expect(page.getByTestId('share-dialog').getByRole('heading', { name: 'Share “Aa plot”' })).toBeVisible()
+  await page.getByTestId('share-done').click()
   expect(problems).toEqual([])
 })
 

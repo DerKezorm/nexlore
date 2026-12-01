@@ -88,7 +88,7 @@ export default function CanvasPage({ path }: { path: string }) {
     }),
     [path],
   )
-  const file = useEditedFile(path, backend, role === 'write' || role === 'manage')
+  const file = useEditedFile(path, backend, role === 'edit' || role === 'manage')
   const [history, setHistory] = useState<History>({ past: [], present: EMPTY_CANVAS, future: [] })
   const [unreadable, setUnreadable] = useState(false)
   // The state before a live change began (a card on its way, a text being typed): one step back goes there.

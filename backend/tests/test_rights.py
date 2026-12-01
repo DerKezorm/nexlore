@@ -187,13 +187,16 @@ def test_a_space_without_members_is_the_operators(world: World) -> None:
     join(world.operator, "Ops", "anna", "write")
     assert world.anna.get("/api/note", params={"path": "Ops/Runbook.md"}).status_code == 200
     roles = {row["name"]: row["role"] for row in world.operator.get("/api/spaces/Ops/members").json()["members"]}
-    assert roles == {"anna": "write", "tester": "manage"}
+    # ``write`` of before arrives as ``edit`` (1.20.0, the names of the shared module teilen).
+    assert roles == {"anna": "edit", "tester": "manage"}
 
 
 def test_the_last_manager_stays_while_others_are_in(world: World) -> None:
     anna = world.anna
     assert anna.delete("/api/spaces/Shared/members/anna").json()["detail"]["code"] == "last_manager"
-    assert anna.put("/api/spaces/Shared/members/anna", json={"role": "write"}).status_code == 409
+    # Nobody changes the own right (the shared module teilen, 1.20.0); before, this was the last manager's 409.
+    own = anna.put("/api/spaces/Shared/members/anna", json={"role": "write"})
+    assert own.status_code == 422 and own.json()["detail"]["code"] == "share_self"
     join(anna, "Shared", "carl", "manage")
     assert anna.delete("/api/spaces/Shared/members/anna").status_code == 204
     assert "Shared" not in names(anna)
@@ -212,7 +215,7 @@ def test_an_invitation_into_a_space(world: World, client: TestClient) -> None:
     assert link.startswith("http://testserver/invite/")
     stranger = TestClient(app, base_url="http://testserver", headers={"X-Nexlore-Client": "tab-stranger"})
     offer = stranger.get(f"/api/invite/{token}").json()
-    assert offer == {"space": "Shared", "role": "write", "min_password": 12, "signed_in_as": None, "by": "anna",
+    assert offer == {"space": "Shared", "role": "edit", "min_password": 12, "signed_in_as": None, "by": "anna",
                      "display_name": "", "email": "", "name": "", "password": True}
     joined = stranger.post(f"/api/invite/{token}", json={"name": "dora", "password": "a long enough password"})
     assert joined.status_code == 200 and joined.json()["name"] == "dora" and joined.json()["role"] == "member"
@@ -235,7 +238,7 @@ def test_a_join_never_lowers_a_right(world: World) -> None:
     token = world.anna.post("/api/spaces/Shared/invites", json={"role": "read"}).json()["link"].rsplit("/", 1)[1]
     world.carl.post(f"/api/invite/{token}/join")
     roles = {row["name"]: row["role"] for row in world.anna.get("/api/spaces/Shared/members").json()["members"]}
-    assert roles["carl"] == "write"
+    assert roles["carl"] == "edit"
 
 
 def test_an_expired_invitation_is_not_valid(world: World) -> None:

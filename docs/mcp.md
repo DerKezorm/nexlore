@@ -45,6 +45,10 @@ attachments (`list_attachments`, `upload_attachment` as base64, at most 10 MB), 
 each with its description and input schema, and marks reading tools `readOnlyHint` and deleting, sharing and member
 tools `destructiveHint`.
 
+Members follow the sharing of every nex app (since 1.20.0): `invite_member` shares the space at once (the person finds
+a notice under New and may leave from there), rights are `read`, `edit` and `manage` (`write` is still taken for
+`edit`), nobody changes their own right, and the last manager of a space stays.
+
 Search results mark the words found «like this» in their snippet.
 
 ## Rights per tool

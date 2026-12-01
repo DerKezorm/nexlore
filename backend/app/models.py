@@ -390,12 +390,17 @@ SESSION_VIA_PASSWORD = "password"
 SESSION_VIA_PROVIDER = "provider"
 SIGN_IN_OIDC = "oidc"
 
-#: Rights in a space, each one including the ones before it: reading; writing (notes, files, the trash);
-#: managing (inviting, giving rights, renaming or deleting the space).
+#: Rights in a space, each one including the ones before it: reading; editing (notes, files, the trash); managing
+#: (sharing, giving rights, renaming or deleting the space). The names of the shared module teilen (since 1.20.0):
+#: ``edit`` was ``write`` before; ``db.init_db`` turns the rows of before, ``rights.normal_role`` a ``write`` that
+#: still arrives (a client of before, a backup of before). ``WRITE`` stays the name in the code for the middle right.
 READ = "read"
-WRITE = "write"
+EDIT = "edit"
+WRITE = EDIT
 MANAGE = "manage"
-SPACE_ROLES = (READ, WRITE, MANAGE)
+SPACE_ROLES = (READ, EDIT, MANAGE)
+#: The middle right as 1.19.0 named it: still said where a client of before reads it (``/api/app/1``, ``/api/v1``).
+FORMER_EDIT = "write"
 
 
 class Account(Base):

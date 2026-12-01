@@ -59,8 +59,18 @@ export async function answerNotice(id: number, accept: boolean): Promise<string 
   }
 }
 
+/** "Leave" beside a space shared with the account (1.20.0): off the list at once, then asked again. */
+export async function leaveNotice(id: number): Promise<void> {
+  publish({ ...state, notices: state.notices.filter((notice) => notice.id !== id) })
+  try {
+    await noticesApi.leave(id)
+  } finally {
+    await refreshNews()
+  }
+}
+
 export async function seenAll(): Promise<void> {
-  // Invitations wait for an answer; what the operator did counts as seen now.
+  // Invitations wait for an answer; what the operator did and a space shared with the account count as seen now.
   const told = state.notices.filter((notice) => notice.kind !== 'invite')
   publish({ count: 0, notes: [], paths: new Set(), mentions: [], notices: state.notices.filter((notice) => notice.kind === 'invite'), requests: state.requests })
   await Promise.all([newsApi.seenAll(), ...told.map((notice) => noticesApi.decline(notice.id).catch(() => undefined))])

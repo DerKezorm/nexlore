@@ -2,15 +2,17 @@
 
 Back to [[00 Welcome|Welcome]].
 
-## Members of a space
+## Sharing a space
 
-Right-click a space, then **Members and settings**. Invite someone there, with a link to copy, by mail or with the name of an existing account, and give them a right. Whoever is invited by name finds the invitation under **New since your last visit** and accepts or declines it.
+Right-click a space, then **Share …** (or **Settings › Spaces › Share**). At the top you search by name or a whole mail address; below are all accounts of the server with their profile picture. Choose the **access** and tap a person: they have the space at once and find a notice with **Leave** under **New since your last visit**. Under **Has access** you change the access per person or take it back. New people are invited by the operator under **Settings › Server › Accounts**.
 
 | Right | may |
 | --- | --- |
 | Read | read and search the notes |
-| Write | also make, change, move and delete |
-| Manage | also invite, give rights, share and rename the space |
+| Edit | also make, change, move and delete |
+| Manage | also share, give rights, make public pages and rename the space |
+
+A space belongs to nobody alone but to those who manage it. The last manager stays; whoever wants to go makes somebody else a manager first. Nobody changes their own right.
 
 What someone may not read, nexlore gives away nowhere: not on the map, not in the search, not in the backlinks.
 

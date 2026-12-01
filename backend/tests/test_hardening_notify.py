@@ -23,18 +23,30 @@ from .conftest import join
 from .test_notify import HOOK, Sent, hooked, sent  # noqa: F401  (the fixture is used by name)
 from .test_profile import person
 
-# --- Invitations by name ----------------------------------------------------------------------------------------------
+# --- Sharing by name, invitations of before ----------------------------------------------------------------------------------------------
 
 
 def invitation_of(who: TestClient) -> int:
     return next(item["id"] for item in who.get("/api/notices").json() if item["kind"] == "invite")
 
 
+def _invite_as_before(space: str, by: str, target: str, role: str) -> None:
+    """An invitation by name as 1.19.0 made it; since 1.20.0 a name shares at once, the old ones stay answerable."""
+    from app.models import Space
+    from app.services import notices
+
+    with SessionLocal() as db:
+        found = db.query(Space).filter_by(folder=space).one()
+        notices.invite(db, found, db.query(Account).filter_by(name=target).one(), role,
+                       db.query(Account).filter_by(name=by).one())
+        db.commit()
+
+
 def test_an_invitation_from_a_manager_who_lost_the_right_is_void(client: TestClient, account: Account) -> None:
     anna, bob, carl = person("anna"), person("bob"), person("carl")
     assert anna.post("/api/spaces", json={"name": "Stale"}).status_code == 201
     join(anna, "Stale", "bob", "manage")
-    assert anna.put("/api/spaces/Stale/members/carl", json={"role": "manage"}).status_code == 202
+    _invite_as_before("Stale", "anna", "carl", "manage")
     assert bob.put("/api/spaces/Stale/members/anna", json={"role": "read"}).status_code == 200
     answer = carl.post(f"/api/notices/{invitation_of(carl)}/accept")
     assert answer.status_code == 404
@@ -44,7 +56,7 @@ def test_an_invitation_from_a_manager_who_lost_the_right_is_void(client: TestCli
 def test_an_invitation_older_than_thirty_days_is_void(client: TestClient, account: Account) -> None:
     anna, carl = person("anna"), person("carl")
     assert anna.post("/api/spaces", json={"name": "Old"}).status_code == 201
-    assert anna.put("/api/spaces/Old/members/carl", json={"role": "write"}).status_code == 202
+    _invite_as_before("Old", "anna", "carl", "edit")
     notice = invitation_of(carl)
     with SessionLocal() as db:
         row = db.get(SpaceNotice, notice)
@@ -54,26 +66,17 @@ def test_an_invitation_older_than_thirty_days_is_void(client: TestClient, accoun
     assert carl.post(f"/api/notices/{notice}/accept").status_code == 404
 
 
-def test_naming_the_same_account_again_does_not_notify_again(client: TestClient, account: Account,
-                                                             sent: Sent) -> None:  # noqa: F811
+def test_sharing_with_the_same_account_again_does_not_notify_again(client: TestClient, account: Account,
+                                                                   sent: Sent) -> None:  # noqa: F811
     anna, carl = person("anna"), person("carl")
     hooked(carl)
     assert anna.post("/api/spaces", json={"name": "Again"}).status_code == 201
     for _ in range(5):
         anna.put("/api/spaces/Again/members/carl", json={"role": "write"})
     anna.put("/api/spaces/Again/members/carl", json={"role": "read"})
-    assert len(sent.posts) == 2  # the invitation, and its new right
-
-
-def test_invitations_by_name_have_an_hourly_limit_for_known_and_unknown_names(client: TestClient,
-                                                                              account: Account) -> None:
-    anna = person("anna")
-    person("carl")
-    assert anna.post("/api/spaces", json={"name": "Flood"}).status_code == 201
-    answers = [anna.put(f"/api/spaces/Flood/members/{'carl' if n % 2 else f'nobody{n}'}",
-                        json={"role": "read"}).status_code for n in range(62)]
-    assert answers[:60] == [202] * 60 and answers[-1] == 429
-    brake.forget()
+    # The share only: the same request again changes nothing, a new right tells nobody (the shared module teilen).
+    assert len(sent.posts) == 1
+    assert sent.posts[0][1]["title"] == "anna shared Again with you"
 
 
 def test_an_invitation_mail_needs_the_public_address_and_has_a_limit(client: TestClient, account: Account,

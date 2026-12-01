@@ -1,7 +1,10 @@
-"""Invitations by name and what the operator did in spaces it does not manage (``SpaceNotice``).
+"""Spaces shared with an account, invitations of before, and what the operator did in spaces it does not manage
+(``SpaceNotice``).
 
-A manager who names an account does not make it a member: the account gets an invitation under "New" and answers it.
-Unknown names are answered exactly like known ones, so the members dialog tells nobody which accounts exist.
+Since 1.20.0 a manager shares a space directly through the shared module teilen (``services/teilen_store.py``), as in
+every nex app: the person has it at once and finds the notice ``shared`` under "New", with "Leave" beside it, so a
+space nobody wanted goes again in one click. Until 1.19.0 naming an account only invited it (``invite``) and it
+answered under "New"; such invitations still open can still be accepted or declined until they run out.
 
 The operator may still set rights in any space (a manager left, an account was deleted). It never happens unseen:
 every member of the space, and the account concerned, gets a notice.
@@ -18,6 +21,7 @@ from sqlalchemy.orm import Session
 from ..models import MANAGE, OPERATOR, Account, Membership, Space, SpaceNotice
 
 INVITE = "invite"
+SHARED = "shared"
 OPERATOR_ADDED = "operator_added"
 OPERATOR_ROLE = "operator_role"
 OPERATOR_REMOVED = "operator_removed"
@@ -72,6 +76,32 @@ def invite(db: Session, space: Space, target: Account | None, role: str, by: Acc
         notify.send(target.id, "invite", notify.words("invite", who=by.name, space=space.folder), "/")
 
 
+def shared(db: Session, space: Space, target: Account, role: str, by: Account) -> None:
+    """``target`` has the space now (shared by ``by``): a notice under "New" with "Leave", and its webhook hears of it
+    (the occasion ``invite`` of its notifications; the mail comes from the module, ``TeilenStore.notify``). An
+    invitation of before into the same space still open is answered by it."""
+    for row in db.scalars(select(SpaceNotice).where(
+        SpaceNotice.account_id == target.id, SpaceNotice.space_id == space.id, SpaceNotice.kind == INVITE,
+        SpaceNotice.done_at.is_(None),
+    )):
+        row.done_at = datetime.now(UTC)
+    db.add(SpaceNotice(account_id=target.id, space_id=space.id, space_name=space.folder, kind=SHARED, role=role,
+                       actor=by.name, actor_id=by.id))
+    from . import notify
+
+    notify.send(target.id, "invite", notify.words("shared", who=by.display_name or by.name, space=space.folder), "/",
+                mail=False)
+
+
+def forget_shared(db: Session, space_id: int, account_id: int) -> None:
+    """The share ended before the notice was seen: the notice goes with it."""
+    for row in db.scalars(select(SpaceNotice).where(
+        SpaceNotice.account_id == account_id, SpaceNotice.space_id == space_id, SpaceNotice.kind == SHARED,
+        SpaceNotice.done_at.is_(None),
+    )):
+        row.done_at = datetime.now(UTC)
+
+
 def tell(db: Session, space: Space, kind: str, actor: Account, subject: str, role: str = "",
          also: tuple[int, ...] = ()) -> None:
     """A notice about what the operator did, for every member of the space and for ``also`` (the account concerned)."""
@@ -110,6 +140,26 @@ def _may_invite(db: Session, inviter: Account | None, space: Space) -> bool:
         return True
     membership = db.get(Membership, (space.id, inviter.id))
     return membership is not None and membership.role == MANAGE
+
+
+def leave(db: Session, account: Account, notice_id: int) -> str:
+    """"Leave" beside the notice ``shared``: the account leaves the space through the module's rules (the last manager
+    stays, ``share_last_manager``). The space's name; ``NoticeError`` for another notice."""
+    from ..vendor import nexteilen
+    from .teilen_store import KIND, space_store, viewer_of
+
+    row = _own(db, account, notice_id)
+    if row.kind != SHARED or row.space_id is None:
+        raise NoticeError("not_found")
+    store = space_store(db)
+    try:
+        nexteilen.leave(store, viewer_of(account), KIND, row.space_id)
+    except nexteilen.ShareError as exc:
+        if exc.code != "share_not_found":
+            raise NoticeError(exc.code, exc.status) from exc
+    row.done_at = datetime.now(UTC)
+    db.commit()
+    return row.space_name
 
 
 def answer(db: Session, account: Account, notice_id: int, *, accept: bool) -> str | None:

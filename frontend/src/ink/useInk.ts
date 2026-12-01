@@ -58,7 +58,7 @@ export function useInk(path: string): InkController {
     }),
     [path],
   )
-  const file = useEditedFile(path, backend, role === 'write' || role === 'manage')
+  const file = useEditedFile(path, backend, role === 'edit' || role === 'manage')
 
   const [loaded, setLoaded] = useState<Ink | null>(null)
   const [present, setPresent] = useState<Snapshot>({ strokes: [], bg: 'none' })

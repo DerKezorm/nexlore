@@ -78,8 +78,8 @@ from one space into another that only resolve for people who may read both.*
   file's page lists the notes that link the PDF, with their pages.
 - **Print and PDF**: a note, or a whole folder with contents and page numbers, as a PDF set on the server (Typst),
   with a preview of the pages and the choices that matter on paper. Also through the API.
-- **Spaces, accounts and rights**: a space is a folder at the top of the vault with members who read, write or
-  manage. Links may lead into another space (`[[Team/Note]]`) and resolve only for whoever may read it. What
+- **Spaces, accounts and rights**: a space is a folder at the top of the vault, shared with people who read, edit or
+  manage it; the dialog "Share" offers every account of the server with its picture, as in every nex app. Links may lead into another space (`[[Team/Note]]`) and resolve only for whoever may read it. What
   somebody may not read does not show up anywhere, not in search, graph, backlinks or tasks, not even its title.
 - **Sign-in** by user name or mail address, with a password and optionally a second factor (codes from an
   authenticator app, recovery codes) or a passkey (at an https address, when the operator allows them), or
@@ -231,8 +231,8 @@ Syncthing also works on, mount it and point nexlore at it:
 The container adjusts the owner of `/data` to `PUID`/`PGID` on every start, but not of a vault mounted elsewhere:
 that folder must already be writable for the user `PUID`/`PGID`.
 
-Every folder at the top of the vault is a space. A space without members belongs to the operator; invite people
-into it under Settings.
+Every folder at the top of the vault is a space. A space without members belongs to the operator; share it with
+people under Settings › Spaces.
 
 Some network shares and container mounts deliver no change notifications. Set `NEXLORE_WATCH_POLLING: "true"`
 there, or rely on the full pass every five minutes.

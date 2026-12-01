@@ -21,6 +21,7 @@ import { useAuth } from '../../state/auth'
 import { useStore } from '../../state/store'
 import { noteUrl } from '../../lib/vault'
 import { MembersDialog } from '../MembersDialog'
+import { SpaceShareDialog } from '../SpaceShareDialog'
 import { Button, Card, Feedback, Input, Select, Toggle } from './ui'
 import { useAction } from './useAction'
 
@@ -34,7 +35,8 @@ export { AccountsCard } from '../../pages/settings/AccountsList'
 export function AllSpacesCard() {
   const { t } = useTranslation()
   const [spaces, setSpaces] = useState<AdminSpace[]>([])
-  const [open, setOpen] = useState<string | null>(null)
+  /** A space the operator manages opens the dialog "Share"; any other its rights (members, never contents). */
+  const [open, setOpen] = useState<AdminSpace | null>(null)
   const { problem, run } = useAction()
 
   const load = useCallback(async () => setSpaces(await adminApi.spaces()), [])
@@ -54,17 +56,27 @@ export function AllSpacesCard() {
                 : t('admin.spaces.members', { count: space.members, managers: space.managers.join(', ') || '–' })}
             </span>
             <span className="ml-auto">
-              <Button small onClick={() => setOpen(space.name)}>
-                {t('admin.spaces.rights')}
+              <Button small onClick={() => setOpen(space)}>
+                {space.role === 'manage' ? t('admin.spaces.share') : t('admin.spaces.rights')}
               </Button>
             </span>
           </li>
         ))}
       </ul>
       <Feedback problem={problem} />
-      {open && (
+      {open && open.role === 'manage' && (
+        <SpaceShareDialog
+          spaceId={open.id}
+          name={open.name}
+          onClose={() => {
+            setOpen(null)
+            void run(load)
+          }}
+        />
+      )}
+      {open && open.role !== 'manage' && (
         <MembersDialog
-          space={open}
+          space={open.name}
           onClose={() => {
             setOpen(null)
             void run(load)

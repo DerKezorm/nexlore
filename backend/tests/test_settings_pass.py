@@ -324,7 +324,8 @@ def test_a_deleted_account_keeps_its_memberships_out_of_sight_until_it_comes_bac
     # Out of sight, offered for nobody's @, not to be given a right or taken out; the membership waits.
     assert "anna" not in shown() and "anna" not in offered()
     given = client.put("/api/spaces/Team/members/anna", json={"role": "read"})
-    assert given.status_code == 202 and given.json()["invited"] is True
+    # Since 1.20.0 a name shares at once (the shared module teilen), and a deleted account is no account to share with.
+    assert given.status_code == 404 and given.json()["detail"]["code"] == "no_such_account"
     assert client.delete("/api/spaces/Team/members/anna").status_code == 404
     with SessionLocal() as db:
         assert db.get(Membership, (space_id, anna_id)).role == MANAGE  # type: ignore[union-attr]

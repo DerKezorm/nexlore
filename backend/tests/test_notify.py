@@ -180,12 +180,21 @@ def test_occasions_switched_off_stay_silent(garden: tuple, sent: Sent) -> None:
     assert sent.posts == []
 
 
-def test_an_invitation_tells_the_invited(client: TestClient, account: Account, sent: Sent) -> None:
+def test_a_shared_space_tells_the_person_on_its_webhook(client: TestClient, account: Account, sent: Sent) -> None:
+    """Since 1.20.0 the occasion ``invite`` is a space shared with you (the shared module teilen); the webhook hears of
+    it, the mail is the module's (``test_teilen.py``)."""
     anna, bob = person("anna"), person("bob")
-    hooked(bob)
+    hooked(bob, email=True)
+    switch(smtp_host="smtp.example.com", smtp_from="lore@example.com")
+    with SessionLocal() as db:
+        db.query(Account).filter_by(name="bob").one().email = "bob@example.com"
+        db.commit()
     assert anna.post("/api/spaces", json={"name": "Kitchen"}).status_code == 201
-    assert anna.put("/api/spaces/Kitchen/members/bob", json={"role": "read"}).status_code == 202
-    assert sent.titles() == ["anna invites you into Kitchen"]
+    assert anna.put("/api/spaces/Kitchen/members/bob", json={"role": "read"}).status_code == 200
+    assert sent.titles() == ["anna shared Kitchen with you"]
+    assert sent.posts[0][1]["event"] == "invite"
+    # One mail, the module's; nexlore's own letter does not go as well.
+    assert [letter.kind for letter in sent.mails] == ["share"]
 
 
 def test_an_ai_request_tells_its_account(garden: tuple, sent: Sent) -> None:

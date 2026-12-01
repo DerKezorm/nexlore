@@ -25,7 +25,7 @@ export function NewNoteDialog({ folder, onClose, onCreated }: { folder: string; 
   const [where, setWhere] = useState(folder)
   const [choosing, setChoosing] = useState(false)
   const space = where.split('/')[0]
-  const writable = spaces.filter((item) => item.role === 'write' || item.role === 'manage').map((item) => item.name)
+  const writable = spaces.filter((item) => item.role === 'edit' || item.role === 'manage').map((item) => item.name)
   const [title, setTitle] = useState('')
   const [templates, setTemplates] = useState<Template[] | null>(null)
   const [templateFolder, setTemplateFolder] = useState('')

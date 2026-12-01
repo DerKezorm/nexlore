@@ -41,7 +41,7 @@ export function CalendarPage() {
   // Only the newest answer counts: months clicked through fast must not show an older month's numbers.
   const asked = useRef(0)
 
-  const writable = spaces.filter((item) => item.role === 'write' || item.role === 'manage')
+  const writable = spaces.filter((item) => item.role === 'edit' || item.role === 'manage')
   // Where a new daily note goes: the chosen space, or with all spaces shown the one picked below the calendar.
   const home = space || target || homeSpace(spaces, me?.appearance?.home_space)?.name || ''
 

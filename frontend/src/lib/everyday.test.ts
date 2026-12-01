@@ -52,7 +52,7 @@ describe('the groups of the overview', () => {
 describe('where Today, quick capture and a new note go', () => {
   const spaces: Space[] = [
     { id: 1, name: 'Archive', notes: 0, files: 0, role: 'read' },
-    { id: 2, name: 'Home', notes: 0, files: 0, role: 'write' },
+    { id: 2, name: 'Home', notes: 0, files: 0, role: 'edit' },
     { id: 3, name: 'Work', notes: 0, files: 0, role: 'manage' },
   ]
   it('is the open space, else the main space, else the first own one; never one that may only be read (P5.19)', () => {

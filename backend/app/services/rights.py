@@ -1,7 +1,8 @@
 """Who may do what in which space.
 
-Three rights, each including the ones before it: **read**, **write** (notes, files, the trash), **manage**
-(inviting, giving rights, renaming or deleting the space). They live in ``memberships``.
+Three rights, each including the ones before it: **read**, **edit** (notes, files, the trash; ``write`` until 1.19.0),
+**manage** (sharing, giving rights, renaming or deleting the space). They live in ``memberships``; the names are those
+of the shared module teilen (``services/teilen_store.py``), which shares a space.
 
 A space **without any member** belongs to the operator: it came from the disk (a vault opened in Obsidian, a folder
 Syncthing brought), and whoever runs the server owns the disk anyway. As soon as a space has members, the operator
@@ -19,10 +20,25 @@ from __future__ import annotations
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from ..models import MANAGE, OPERATOR, READ, SPACE_ROLES, WRITE, Account, File, Invite, Membership, Share, Space
+from ..models import (
+    EDIT,
+    FORMER_EDIT,
+    MANAGE,
+    OPERATOR,
+    READ,
+    SPACE_ROLES,
+    WRITE,
+    Account,
+    File,
+    Invite,
+    Membership,
+    Share,
+    Space,
+)
 from . import paths
 
-__all__ = ["MANAGE", "READ", "WRITE", "RightsError", "at_least", "readable_ids", "role_in", "space_named"]
+__all__ = ["EDIT", "MANAGE", "READ", "WRITE", "RightsError", "at_least", "former_role", "normal_role", "readable_ids",
+           "role_in", "space_named"]
 
 
 class RightsError(Exception):
@@ -41,8 +57,20 @@ def operator_powers(account: Account) -> bool:
     return account.role == OPERATOR and not account.via_key
 
 
+def normal_role(role: str | None) -> str | None:
+    """A right by today's name: ``write`` (until 1.19.0, from a client or a backup of before) is ``edit``."""
+    return EDIT if role == FORMER_EDIT else role
+
+
+def former_role(role: str | None) -> str | None:
+    """A right as 1.19.0 named it, for the clients of before that read it (``/api/app/1``: nexlore-ios decodes
+    ``read``, ``write``, ``manage`` and takes anything else for ``read``; ``/api/v1`` documented these three)."""
+    return FORMER_EDIT if role == EDIT else role
+
+
 def at_least(role: str | None, need: str) -> bool:
-    return role is not None and SPACE_ROLES.index(role) >= SPACE_ROLES.index(need)
+    role, need = normal_role(role), normal_role(need)
+    return role in SPACE_ROLES and SPACE_ROLES.index(role) >= SPACE_ROLES.index(need)
 
 
 def member_count(db: Session, space_id: int, without: int | None = None) -> int:

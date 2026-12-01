@@ -213,8 +213,10 @@ def me(found: Reader) -> MeOut:
 
 class SpaceOut(BaseModel):
     name: str
-    #: The own right: read, write or manage.
+    #: The own right as before 1.20.0: read, write or manage (kept for the programs that read it).
     role: str
+    #: The own right by the names of the shared module teilen (1.20.0): read, edit or manage.
+    level: str
     notes: int
     daily_folder: str
     template_folder: str
@@ -222,8 +224,9 @@ class SpaceOut(BaseModel):
 
 @router.get("/spaces", response_model=list[SpaceOut], summary="The spaces the token may read")
 def spaces(found: Reader) -> list[SpaceOut]:
-    return [SpaceOut(name=s.name, role=s.role, notes=s.notes, daily_folder=s.daily_folder,
-                     template_folder=s.template_folder) for s in vault_routes.spaces(found.account)]
+    return [SpaceOut(name=s.name, role=rights.former_role(s.role) or s.role, level=s.role, notes=s.notes,
+                     daily_folder=s.daily_folder, template_folder=s.template_folder)
+            for s in vault_routes.spaces(found.account)]
 
 
 class FolderEntry(BaseModel):

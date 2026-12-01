@@ -130,44 +130,83 @@ def _spaces(person: TestClient) -> list[str]:
     return [space["name"] for space in person.get("/api/spaces").json()]
 
 
-def test_naming_an_account_invites_it_and_it_decides(client: TestClient, account: Account) -> None:
+def test_naming_an_account_shares_the_space_and_it_may_leave_from_the_notice(client: TestClient,
+                                                                             account: Account) -> None:
+    """Since 1.20.0 (the shared module teilen) a name shares at once, as in every nex app; the person finds the notice
+    under "New" with "Leave". Until 1.19.0 it only invited (202) and the person accepted."""
     anna, _ = _person("anna")
     bob, _ = _person("bob")
     assert anna.post("/api/spaces", json={"name": "Garden"}).status_code == 201
-    asked = anna.put("/api/spaces/Garden/members/bob", json={"role": "write"})
-    assert asked.status_code == 202 and asked.json()["invited"] is True
-    assert "Garden" not in _spaces(bob)
-    assert [row["name"] for row in anna.get("/api/spaces/Garden/members").json()["members"]] == ["anna"]
-    [invite] = bob.get("/api/notices").json()
-    assert (invite["kind"], invite["space"], invite["role"], invite["actor"]) == ("invite", "Garden", "write", "anna")
-    assert bob.post(f"/api/notices/{invite['id']}/accept").json() == {"space": "Garden"}
+    shared = anna.put("/api/spaces/Garden/members/bob", json={"role": "write"})
+    assert shared.status_code == 200 and shared.json() == {"name": "bob", "role": "edit"}
     assert "Garden" in _spaces(bob)
+    assert [row["name"] for row in anna.get("/api/spaces/Garden/members").json()["members"]] == ["anna", "bob"]
+    [notice] = bob.get("/api/notices").json()
+    assert (notice["kind"], notice["space"], notice["role"], notice["actor"]) == ("shared", "Garden", "edit", "anna")
+    assert anna.post(f"/api/notices/{notice['id']}/leave").status_code == 404  # not anna's to answer
+    assert bob.post(f"/api/notices/{notice['id']}/leave").json() == {"space": "Garden"}
+    assert "Garden" not in _spaces(bob)
     assert bob.get("/api/notices").json() == []
-    # Accepted once: gone.
-    assert bob.post(f"/api/notices/{invite['id']}/accept").status_code == 404
+    assert bob.post(f"/api/notices/{notice['id']}/leave").status_code == 404
 
 
-def test_a_declined_invitation_leaves_nothing(client: TestClient, account: Account) -> None:
+def test_a_shared_notice_seen_keeps_the_space(client: TestClient, account: Account) -> None:
     anna, _ = _person("anna")
     bob, _ = _person("bob")
     anna.post("/api/spaces", json={"name": "Garden"})
     anna.put("/api/spaces/Garden/members/bob", json={"role": "read"})
+    [notice] = bob.get("/api/notices").json()
+    assert bob.post(f"/api/notices/{notice['id']}/decline").status_code == 204
+    assert "Garden" in _spaces(bob) and bob.get("/api/notices").json() == []
+    # Taken back before it was seen: the notice goes with the share.
+    _person("carl")
+    anna.put("/api/spaces/Garden/members/carl", json={"role": "read"})
+    with SessionLocal() as db:
+        carl_id = db.query(Account).filter_by(name="carl").one().id
+    assert anna.delete("/api/spaces/Garden/members/carl").status_code == 204
+    with SessionLocal() as db:
+        from app.models import SpaceNotice
+
+        assert db.query(SpaceNotice).filter_by(account_id=carl_id, done_at=None).count() == 0
+
+
+def test_an_invitation_of_before_is_still_answered(client: TestClient, account: Account) -> None:
+    """An invitation by name of 1.19.0, still open after the update, is accepted or declined as before."""
+    from app.models import Space
+    from app.services import notices
+
+    anna, anna_row = _person("anna")
+    bob, bob_row = _person("bob")
+    carl, carl_row = _person("carl")
+    anna.post("/api/spaces", json={"name": "Garden"})
+    with SessionLocal() as db:
+        space = db.query(Space).filter_by(folder="Garden").one()
+        notices.invite(db, space, db.get(Account, bob_row.id), "write", db.get(Account, anna_row.id))
+        notices.invite(db, space, db.get(Account, carl_row.id), "read", db.get(Account, anna_row.id))
+        db.commit()
+    from app.db import engine as db_engine
+    from app.db import rename_rights
+
+    rename_rights(db_engine)
     [invite] = bob.get("/api/notices").json()
-    assert anna.post(f"/api/notices/{invite['id']}/decline").status_code == 404  # not anna's to answer
-    assert bob.post(f"/api/notices/{invite['id']}/decline").status_code == 204
-    assert "Garden" not in _spaces(bob)
-    assert bob.get("/api/notices").json() == []
+    assert (invite["kind"], invite["role"]) == ("invite", "edit")
+    assert bob.post(f"/api/notices/{invite['id']}/accept").json() == {"space": "Garden"}
+    members = {row["name"]: row["role"] for row in anna.get("/api/spaces/Garden/members").json()["members"]}
+    assert members == {"anna": "manage", "bob": "edit"}
+    [declined] = carl.get("/api/notices").json()
+    assert carl.post(f"/api/notices/{declined['id']}/decline").status_code == 204
+    assert "Garden" not in _spaces(carl)
 
 
-def test_a_manager_learns_nothing_about_names_outside(client: TestClient, account: Account) -> None:
+def test_naming_an_unknown_account_says_so(client: TestClient, account: Account) -> None:
+    """Every account of the server is offered in the dialog (the shared module teilen), so a name is no secret any
+    more: an unknown one is 404, a known one is shared with, the operator too."""
     anna, _ = _person("anna")
     _person("bob")
     anna.post("/api/spaces", json={"name": "Garden"})
-    known = anna.put("/api/spaces/Garden/members/bob", json={"role": "read"})
     unknown = anna.put("/api/spaces/Garden/members/nobody", json={"role": "read"})
-    operator = anna.put("/api/spaces/Garden/members/tester", json={"role": "read"})
-    assert known.status_code == unknown.status_code == operator.status_code == 202
-    assert {key for key in known.json() if key != "name"} == {key for key in unknown.json() if key != "name"}
+    assert (unknown.status_code, unknown.json()["detail"]["code"]) == (404, "no_such_account")
+    assert anna.put("/api/spaces/Garden/members/tester", json={"role": "read"}).status_code == 200
     removed = [anna.delete(f"/api/spaces/Garden/members/{name}") for name in ("bob", "nobody")]
     assert [(answer.status_code, answer.json()["detail"]["code"]) for answer in removed] == [(404, "not_a_member")] * 2
 
@@ -197,11 +236,10 @@ def test_the_operator_who_invites_into_its_own_space_stays_in_it(client: TestCli
     (vault / "Disk").mkdir()
     index.scan()
     bob, _ = _person("bob")
-    assert client.put("/api/spaces/Disk/members/bob", json={"role": "write"}).status_code == 202
-    [invite] = bob.get("/api/notices").json()
-    bob.post(f"/api/notices/{invite['id']}/accept")
+    assert client.put("/api/spaces/Disk/members/bob", json={"role": "write"}).status_code == 200
+    assert "Disk" in _spaces(bob)
     members = {row["name"]: row["role"] for row in client.get("/api/spaces/Disk/members").json()["members"]}
-    assert members == {"tester": "manage", "bob": "write"}
+    assert members == {"tester": "manage", "bob": "edit"}
 
 
 

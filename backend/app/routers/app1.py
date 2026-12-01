@@ -45,6 +45,7 @@ from ..deps import client_ip, readable_spaces
 from ..errors import error
 from ..models import OPERATOR, READ, WRITE, AppOp, DeviceBase, File, GoneFile, Space, Version, utcnow
 from ..models import Account as AccountRow
+from ..security import account_out
 from ..services import (
     atlas,
     attachments,
@@ -81,8 +82,9 @@ router = APIRouter(prefix="/api/app/1", tags=["app"])
 
 #: What this server offers the app; a word it does not know it skips, a missing one hides its button.
 #: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``;
-#: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``.
-FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas"]
+#: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``; ``shares`` (1.20.0): the dialog "Share" of a space under
+#: ``sharing/…``, the shared module teilen (``routers/sharing.py``).
+FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas", "shares"]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.
@@ -139,6 +141,8 @@ def _rate(request: Request) -> None:
 
 
 Device = Annotated[Caller, Depends(device)]
+#: The rate of a device on routes of the shared modules mounted beside these (teilen: ``routers/sharing.py``).
+rate = _rate
 
 
 def _not_scanning() -> None:
@@ -343,7 +347,9 @@ def _spaces(found: Caller) -> list[SpaceOut]:
                    for path, value in sorted(looks_here.items()) if path]
         opts = options.get(space.id, spaceopts.DEFAULTS)
         out.append(SpaceOut(
-            id=space.id, name=space.name, role=space.role, color=look.get("color"), icon=look.get("icon"),
+            # ``write`` as 1.19.0 said it: the published app decodes read/write/manage, anything else as read.
+            id=space.id, name=space.name, role=rights.former_role(space.role) or space.role, color=look.get("color"),
+            icon=look.get("icon"),
             hide_attachments=space.hide_attachments, daily_folder=opts["daily_folder"],
             daily_format=opts["daily_format"] or spaceopts.DEFAULTS["daily_format"],
             daily_template=opts["daily_template"], template_folder=opts["template_folder"], folders=folders,
@@ -370,14 +376,17 @@ def me(found: Device) -> MeOut:
 
 @router.get("/avatars/{account_id}", response_model=None, summary="A profile picture, for those who may see it")
 def avatar(account_id: int, found: Device) -> Response:
-    """The browser's picture (``GET /api/avatars/{id}``) for a device (1.18.0): the own one, and those of the people
-    the account shares a space with; the operator sees every one (``avatars.may_see``). Anyone else's, or none, is
-    404. The address carries ``?v=<avatar>``, so a new picture is a new address and the old one may be kept long."""
+    """The browser's picture (``GET /api/avatars/{id}``) for a device (1.18.0). Since 1.20.0 the picture of every
+    account that is not blocked or deleted, as in the browser: the dialog "Share" offers every account of the server
+    with its picture (the shared module teilen, ``sharing/people``); until then only the own one, those of the people
+    the account shares a space with, and every one for the operator (``avatars.may_see``, which still holds for a
+    blocked or deleted account). None is 404. The address carries ``?v=<avatar>``, so a new picture is a new address
+    and the old one may be kept long."""
     with SessionLocal() as db:
-        if not avatars.may_see(db, found.account, account_id):
-            raise error("not_found", "Not found.", 404)
         row = db.get(AccountRow, account_id)
-        picture = row.avatar if row is not None else None
+        if row is None or (account_out(row) and not avatars.may_see(db, found.account, account_id)):
+            raise error("not_found", "Not found.", 404)
+        picture = row.avatar
     if not picture:
         raise error("not_found", "Not found.", 404)
     return Response(picture, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable",

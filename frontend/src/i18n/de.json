@@ -715,7 +715,7 @@
       "none": "Noch keine Bereiche.",
       "newName": "Name eines neuen Bereichs",
       "create": "Anlegen",
-      "members": "Mitglieder",
+      "members": "Teilen",
       "delete": "Bereich löschen",
       "deleteTitle": "Den Bereich {{space}} löschen?",
       "deleteText": "Alle Notizen und Dateien des Bereichs gehen in den Papierkorb, und der Bereich verschwindet für alle Mitglieder. Aus dem Papierkorb kommt er 30 Tage lang samt Mitgliedern zurück."
@@ -1151,7 +1151,7 @@
   },
   "roles": {
     "read": "Lesen",
-    "write": "Schreiben",
+    "edit": "Bearbeiten",
     "manage": "Verwalten"
   },
   "auth": {
@@ -1228,38 +1228,20 @@
     "languageBrowser": "Wie der Browser"
   },
   "members": {
-    "title": "Mitglieder von {{space}}",
+    "title": "Rechte in {{space}}",
     "resetOnly": "Du liest diesen Bereich nicht. Als Betreiber kannst du Rechte ändern, dir selbst aber keines geben.",
-    "you": "(du)",
     "roleOf": "Recht von {{name}}",
-    "leave": "Verlassen",
     "remove": "{{name}} entfernen",
     "removeShort": "Entfernen",
     "none": "Noch keine Mitglieder.",
     "role": "Recht",
     "add": "Hinzufügen",
     "invite": {
-      "title": "Einladen",
-      "text": "Ein Link zum Weitergeben. Wer ihm folgt, legt ein Konto an oder tritt mit seinem vorhandenen bei.",
-      "valid": "Gültig für",
       "days_one": "{{count}} Tag",
       "days_other": "{{count}} Tage",
-      "email": "Mailadresse (freiwillig)",
-      "noMail": "Ohne Mailserver verschickt nexlore nichts: Kopiere den Link und gib ihn selbst weiter.",
-      "send": "Link per Mail schicken",
-      "create": "Einladungslink erstellen",
       "copy": "Kopieren",
-      "sent": "An {{email}} geschickt.",
-      "once": "Der Link gilt einmal. Er wird nur jetzt gezeigt.",
-      "until": "bis {{when}}",
-      "withdraw": "Zurückziehen"
-    },
-    "lastManagerRole": "Du bist die einzige Person, die diesen Bereich verwalten darf. Gibst du das ab, kann ihn danach nur noch der Betreiber verwalten, und du kannst niemanden mehr einladen.",
-    "lastManagerLeave": "Du bist die einzige Person, die diesen Bereich verwalten darf. Gehst du, kann ihn danach nur noch der Betreiber verwalten.",
-    "changeAnyway": "Trotzdem abgeben",
-    "leaveAnyway": "Trotzdem gehen",
-    "inviteName": "Einladen",
-    "invitedName": "Gibt es ein Konto „{{name}}“, findet es die Einladung unter „Neu“ und nimmt sie an oder lehnt sie ab."
+      "until": "bis {{when}}"
+    }
   },
   "share": {
     "button": "Teilen",
@@ -1310,11 +1292,12 @@
     },
     "spaces": {
       "title": "Alle Bereiche",
-      "text": "Nur Namen und Mitglieder. Du liest einen Bereich nur, wenn du drin bist oder er keine Mitglieder hat. Du kannst ein anderes Konto in einen Bereich setzen oder das letzte Mitglied herausnehmen, dann gehört er dir; das erfahren alle Mitglieder und das betroffene Konto unter „Neu“.",
+      "text": "Nur Namen und Mitglieder. Du liest einen Bereich nur, wenn du drin bist oder er keine Mitglieder hat. Bereiche, die du verwaltest, teilst du wie jeder; in den anderen kannst du ein Konto hineinsetzen oder das letzte Mitglied herausnehmen, dann gehört er dir; das erfahren alle Mitglieder und das betroffene Konto unter „Neu“.",
       "yours": "keine Mitglieder, daher deiner",
       "members_one": "{{count}} Mitglied · verwaltet von {{managers}}",
       "members_other": "{{count}} Mitglieder · verwaltet von {{managers}}",
-      "rights": "Rechte"
+      "rights": "Rechte",
+      "share": "Teilen"
     },
     "signIn": {
       "twoFactor": "Zweiten Faktor verlangen",
@@ -1846,7 +1829,7 @@
     "copyLink": "Wiki-Link kopieren",
     "copied": "Kopiert: {{text}}",
     "trash": "In den Papierkorb …",
-    "spaceSettings": "Mitglieder und Einstellungen",
+    "spaceSettings": "Bereichseinstellungen",
     "look": "Symbol und Farbe …",
     "asTemplate": "Als Vorlage speichern …",
     "favorite": "Zu den Favoriten",
@@ -1855,7 +1838,8 @@
     "zip": "Als ZIP herunterladen",
     "coverflow": "Als Coverflow zeigen",
     "hideAttachments": "Anhang-Ordner ausblenden",
-    "showAttachments": "Anhang-Ordner zeigen"
+    "showAttachments": "Anhang-Ordner zeigen",
+    "shareSpace": "Teilen …"
   },
   "editorMenu": {
     "openLink": "Notiz öffnen",
@@ -2228,6 +2212,7 @@
   },
   "notices": {
     "invite": "{{actor}} lädt dich in „{{space}}“ ein ({{role}})",
+    "shared": "{{actor}} hat „{{space}}“ mit dir geteilt ({{role}})",
     "operator_added": "Der Betreiber {{actor}} hat {{subject}} in „{{space}}“ aufgenommen ({{role}})",
     "operator_role": "Der Betreiber {{actor}} hat das Recht von {{subject}} in „{{space}}“ geändert ({{role}})",
     "operator_removed": "Der Betreiber {{actor}} hat {{subject}} aus „{{space}}“ genommen",
@@ -2238,7 +2223,8 @@
     "operator_email_removed": "Der Betreiber {{actor}} hat deine Mailadresse entfernt",
     "toProfile": "Zum Profil",
     "operator_unlinked": "Der Betreiber {{actor}} hat die Verknüpfung deines Kontos mit {{subject}} gelöst",
-    "toSecurity": "Zu den Anmeldeanbietern"
+    "toSecurity": "Zu den Anmeldeanbietern",
+    "leave": "Verlassen"
   },
   "homeSpace": {
     "title": "Hauptbereich",
@@ -2364,7 +2350,7 @@
     "occasionsText": "Jedes einzeln. Eine Benachrichtigung nennt die Notiz und wer etwas tat, nie den Inhalt einer Notiz oder eines Kommentars.",
     "occasion": {
       "mention": "Erwähnungen und Antworten",
-      "invite": "Einladungen",
+      "invite": "Geteilte Bereiche",
       "approval": "Freigaben für KI-Programme",
       "tasks": "Aufgaben des Tages",
       "operator": "Ärger mit dem Server",
@@ -2372,7 +2358,7 @@
     },
     "occasionHint": {
       "mention": "Jemand nennt dich mit @ in einem Kommentar oder antwortet in einem Faden, an dem du teilnimmst.",
-      "invite": "Eine Einladung in einen Bereich wartet auf deine Antwort.",
+      "invite": "Jemand teilt einen Bereich mit dir.",
       "approval": "Ein KI-Programm wartet auf dein Ja.",
       "tasks": "Einmal am Tag zur Uhrzeit unten: was heute fällig oder überfällig ist.",
       "operator": "Für Betreiber: eine Sicherung ist gescheitert, eine neuere Version ist da, die Platte läuft voll.",

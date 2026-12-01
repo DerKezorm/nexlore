@@ -20,7 +20,7 @@ import { menuTriggers, useContextMenu, type MenuItem } from '../lib/menu'
 import { askNewNote } from '../lib/newNote'
 import { askFolder, FOLDER_EVENT, narrow, NOTE_LIST_EVENT, RECENT_EVENT, SIDEBAR_EVENT, sidebarHere, takeFolderWish, noteListWished, forgetNoteListWish } from '../lib/shell'
 import { mcpRequest, requestHref, useMcpWords } from '../lib/mcpModule'
-import { answerNotice, refreshNews, seenAll, useNews } from '../lib/news'
+import { answerNotice, leaveNotice, refreshNews, seenAll, useNews } from '../lib/news'
 import { RequestBellRow } from '../vendor/nexmcp'
 import { fitWidth, keepWidth, storedWidth, USUAL_WIDTH } from '../lib/sidebarWidth'
 import { keepFolds, storedFolds } from '../lib/spaceFold'
@@ -36,6 +36,7 @@ import { TagTree } from './TagTree'
 import { useThemeVersion } from '../lib/theme'
 import { Symbol, type SymbolName } from './Symbol'
 import { NameDialog } from './NameDialog'
+import { SpaceShareDialog } from './SpaceShareDialog'
 import { askExport } from '../lib/exportPdf'
 import { askCoverflow } from '../lib/coverflow'
 import { askPalette } from '../lib/commands'
@@ -401,7 +402,7 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
   // Whether one may write in the space of a path: the menu offers what the server would allow.
   const writable = (path: string | null | undefined) => {
     const role = path ? spaces.find((space) => space.name === path.split('/')[0])?.role : undefined
-    return role === 'write' || role === 'manage'
+    return role === 'edit' || role === 'manage'
   }
 
   const toggle = (path: string) => {
@@ -568,6 +569,8 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
   }, [favorites])
   // A favorite being put into a new group: the dialog asks for the group's name.
   const [grouping, setGrouping] = useState<Favorite | null>(null)
+  /** The space whose dialog "Share" is open (the shared module teilen, 1.20.0). */
+  const [sharing, setSharing] = useState<{ id: number; name: string } | null>(null)
   const favoriteMenu = (favorite: Favorite): MenuItem[] => {
     const sections = favoriteGroups.map(([section]) => section).filter((section) => section && section !== favorite.section)
     return [
@@ -628,6 +631,8 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
         onSelect: () => void everydayApi.setOptions(row.path, { hide_attachments: !hidden }).then(reload, () => undefined),
       })
     }
+    const managed = row.space ? spaces.find((space) => space.name === row.path) : undefined
+    if (manage && managed) items.push({ label: t('menu.shareSpace'), symbol: 'users', onSelect: () => setSharing({ id: managed.id, name: managed.name }) })
     if (manage) items.push({ label: t('menu.spaceSettings'), symbol: 'users', onSelect: () => navigate('/settings/spaces') })
     if (write && !row.space) {
       items.push('separator')
@@ -1020,6 +1025,10 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
                   ) : (
                     <>
                       <button type="button" onClick={() => void answerNotice(notice.id, false).then(() => reload())} className="rounded-md px-2 py-0.5 text-xs text-mist-400 hover:bg-ink-850">{t('notices.seen')}</button>
+                      {/* A space shared with the account (1.20.0): it has it already, and may go again right here. */}
+                      {notice.kind === 'shared' && (
+                        <button type="button" data-testid="notice-leave" onClick={() => void leaveNotice(notice.id).then(() => reload())} className="rounded-md px-2 py-0.5 text-xs text-warn-500 hover:bg-ink-850">{t('notices.leave')}</button>
+                      )}
                       {notice.kind.startsWith('operator_email') && (
                         <Link to="/settings/profile#mail" className="rounded-md px-2 py-0.5 text-xs text-accent-300 hover:bg-ink-850">{t('notices.toProfile')}</Link>
                       )}
@@ -1211,6 +1220,10 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
           onCancel={() => setGrouping(null)}
         />
       )}
+      {sharing && <SpaceShareDialog spaceId={sharing.id} name={sharing.name} onClose={() => {
+        setSharing(null)
+        void reload()
+      }} />}
     </aside>
     </>
   )

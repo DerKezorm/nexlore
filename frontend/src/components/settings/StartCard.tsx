@@ -107,7 +107,7 @@ export function HomeSpaceCard() {
   const { t } = useTranslation()
   const { me, setAppearance } = useAuth()
   const { spaces } = useStore()
-  const writable = spaces.filter((space) => space.role === 'write' || space.role === 'manage')
+  const writable = spaces.filter((space) => space.role === 'edit' || space.role === 'manage')
   const chosen = me?.appearance?.home_space ?? ''
   const fallback = homeSpace(spaces)?.name ?? ''
   if (!writable.length) return null

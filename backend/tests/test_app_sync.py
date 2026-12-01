@@ -375,7 +375,7 @@ def test_me_and_changes_carry_the_looks_of_the_folders_as_the_web_shows_them(wor
 
 def test_a_device_gets_the_profile_pictures_its_account_may_see(world: World) -> None:
     """1.18.0: ``account.avatar`` is the stamp, ``GET avatars/{id}?v=`` the picture: the own one and those of the
-    people the account shares a space with, nobody else's (as ``/api/avatars/{id}`` in the browser)."""
+    people the account shares a space with; since 1.20.0 every account's that is not blocked or deleted."""
     from .test_avatars import photo
 
     carol = person("carol")
@@ -392,7 +392,12 @@ def test_a_device_gets_the_profile_pictures_its_account_may_see(world: World) ->
     assert own.status_code == 200 and own.headers["content-type"] == "image/webp" and own.content[:4] == b"RIFF"
     assert "immutable" in own.headers["cache-control"]
     assert world.get(f"/api/app/1/avatars/{ids['bob']}").status_code == 200  # they share "Shared"
-    assert world.get(f"/api/app/1/avatars/{ids['carol']}").status_code == 404  # shares nothing with anna
+    # Since 1.20.0 every account's, as in the browser: the dialog "Share" offers them all (the shared module teilen).
+    assert world.get(f"/api/app/1/avatars/{ids['carol']}").status_code == 200  # shares nothing with anna
+    with SessionLocal() as db:
+        db.get(Account, ids["carol"]).blocked_at = utcnow()  # type: ignore[union-attr]
+        db.commit()
+    assert world.get(f"/api/app/1/avatars/{ids['carol']}").status_code == 404  # blocked, and no space in common
     assert world.get("/api/app/1/avatars/999999").status_code == 404
     # A browser's cookie opens nothing here.
     assert world.anna.get(f"/api/app/1/avatars/{ids['anna']}").status_code == 401

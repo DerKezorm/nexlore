@@ -14,7 +14,7 @@ import { setTools } from './useInk'
 const server = vi.hoisted(() => ({
   data: null as unknown as InkData,
   saves: [] as { path: string; ink: Record<string, unknown>; base: string }[],
-  role: 'write',
+  role: 'edit',
 }))
 
 vi.mock('../api/client', async (original) => ({
@@ -104,7 +104,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   server.data = drawing()
   server.saves = []
-  server.role = 'write'
+  server.role = 'edit'
   opened.length = 0
   setTools(START_TOOLS)
 })

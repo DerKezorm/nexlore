@@ -37,7 +37,7 @@ export function NotePanel({ path, onClose, onSaved, onOpenNote }: Props) {
     }),
     [path],
   )
-  const file = useEditedFile(path, backend, role === 'write' || role === 'manage')
+  const file = useEditedFile(path, backend, role === 'edit' || role === 'manage')
   const editor = useRef<EditorHandle>(null)
   const links = useMemo(() => new LinkIndex(path), [path])
 

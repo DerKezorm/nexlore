@@ -1,0 +1,30 @@
+{
+  "files": {
+    "backend/app/vendor/nexteilen/__init__.py": "sha256-HXbOobf9KdZ6uv7Kz+rvJ/l4d1mssKlAOta0f7LevRg=",
+    "backend/app/vendor/nexteilen/api.py": "sha256-kFJ3ITNtQxB+ls5OAntM+JgSHEMFVUykrWhIdWY7NrI=",
+    "backend/app/vendor/nexteilen/config.py": "sha256-iAnZ93s4/Wlz3cmn5Pza5OpVvU+s/owouKecmgHnp38=",
+    "backend/app/vendor/nexteilen/errors.py": "sha256-QNtlz0ta2eDBRCNIz7ow002Eh2Hx2fDPC/tXiX8xSdA=",
+    "backend/app/vendor/nexteilen/guest.py": "sha256-9CKSWVJAFrbiC/m/JaJGUywm5SaCQPkh7I8UEEmYMI0=",
+    "backend/app/vendor/nexteilen/levels.py": "sha256-MkVJi4YnbstRIVN71RgZFEKMiL8icyBGLCqpQ4hEexs=",
+    "backend/app/vendor/nexteilen/model.py": "sha256-n2PpKZGeEvVFFtG3fXQIjd4z3e0mZq5D17JM6neiwps=",
+    "backend/app/vendor/nexteilen/notice.py": "sha256-ElFNaaFmq1wicHRPHmCI+vJwL7Ec+vF/Wm2uqZBh/fc=",
+    "backend/app/vendor/nexteilen/rules.py": "sha256-vY4ib0pmuI5XCv7vslzDrqjCOoGtAyjT/F97w5zSeLw=",
+    "backend/app/vendor/nexteilen/shared.py": "sha256-VWWRbhGjTumw7Nqiyy9GaQninH4a6tShWa6MKFWp308=",
+    "backend/tests/nexteilen/conftest.py": "sha256-O/CN89b89KB/VYx92RhVmd34bFw9eC3XXSO/j5TqGDI=",
+    "backend/tests/nexteilen/teilen_contract.py": "sha256-wyxL49lyLCA67ijEdx6FEeVg9fWWi54oHKlEo2HjDIs=",
+    "backend/tests/nexteilen/test_nexteilen_routes.py": "sha256-oGnTImZd1sjJ9Bm2XdI+PZj2Ai0Os/zDUcPhENZl+Rs=",
+    "backend/tests/nexteilen/test_nexteilen_vendored.py": "sha256-5eXvPQT6PJkBYu3qkAJBDW/K+5VOMz2OHGtRWl/nYY0=",
+    "frontend/src/vendor/nexteilen/ShareDialog.tsx": "sha256-QH7Y4XCR/LjLgdEWOtPUg+F6aybaEwNlQgQGbc83znk=",
+    "frontend/src/vendor/nexteilen/index.ts": "sha256-FqVVcENKBXyJaXj6po1mYtYnLhtZw63nA1GJxxJsSB0=",
+    "frontend/src/vendor/nexteilen/teilen.de.json": "sha256-S9VmqKLTTon31FY7GZ/lMi2BYBq60TgXxDL1+lx3Cc8=",
+    "frontend/src/vendor/nexteilen/teilen.en.json": "sha256-wz8RjaGAMONZNHsuMPfFxn0Vg0bnE66gXSYhuwdnICM=",
+    "frontend/src/vendor/nexteilen/teilen.fr.json": "sha256-XeMC32owJFv48xB+nncAmxxtiGYqfsa2QMbsh3yEkQE=",
+    "frontend/src/vendor/nexteilen/teilen.ts": "sha256-+kL6liX4sN7GZHPCRsdgzI3mGHeY7uE4awOyGK6oj3g="
+  },
+  "module": "teilen",
+  "requires": {
+    "fastapi": ">=0.121.0"
+  },
+  "vendor_path": "backend/app/vendor/nexteilen",
+  "version": "0.1.0"
+}

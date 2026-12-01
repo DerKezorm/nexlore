@@ -76,7 +76,7 @@ export const PRIORITY_MARK: Record<number, string> = { 5: '🔺', 4: '⏫', 3: '
  * else its main space (Settings, General); else its first own space; else the first it may write in (P5.19).
  */
 export function homeSpace(spaces: Space[], chosen?: string | null, open?: string | null): Space | null {
-  const writable = spaces.filter((space) => space.role === 'write' || space.role === 'manage')
+  const writable = spaces.filter((space) => space.role === 'edit' || space.role === 'manage')
   return (
     writable.find((space) => space.name === open) ??
     writable.find((space) => space.name === chosen) ??

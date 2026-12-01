@@ -127,7 +127,8 @@ async function once<T>(path: string, options: Options): Promise<T> {
   return data as T
 }
 
-export type Role = 'read' | 'write' | 'manage'
+/** A right in a space, by the names of the shared module teilen (1.20.0; `edit` was `write` before). */
+export type Role = 'read' | 'edit' | 'manage'
 export type Space = {
   id: number
   name: string
@@ -708,7 +709,7 @@ export type SessionEntry = {
 export type AccessEntry = { id: string; kind: string; label: string; last_used_at: string | null }
 /** A passkey of the own account. */
 export type PasskeyEntry = { uid: string; name: string; created_at: string; last_used_at: string | null }
-export type AdminSpace = { name: string; members: number; managers: string[]; role: Role | null }
+export type AdminSpace = { id: number; name: string; members: number; managers: string[]; role: Role | null }
 
 export type About = { version: string; license: string; repo_url: string; releases_url: string; project_url: string }
 export type Updates = {
@@ -971,11 +972,12 @@ export type Proposal = {
   lore?: boolean
 }
 
-/** An invitation into a space by name, or a change the operator made in a space (routers/members.py). */
+/** A space shared with the account, an invitation of before, or a change the operator made in a space (routers/members.py). */
 export type SpaceNotice = {
   id: number
   kind:
     | 'invite'
+    | 'shared'
     | 'operator_added'
     | 'operator_role'
     | 'operator_removed'
@@ -994,6 +996,8 @@ export const noticesApi = {
   accept: (id: number) => api<{ space: string }>(`/api/notices/${id}/accept`, { method: 'POST' }),
   /** Declines an invitation, or marks a notice seen. */
   decline: (id: number) => api<void>(`/api/notices/${id}/decline`, { method: 'POST' }),
+  /** Leaves the space a notice ``shared`` is about (1.20.0, the rules of the shared module teilen). */
+  leave: (id: number) => api<{ space: string }>(`/api/notices/${id}/leave`, { method: 'POST' }),
 }
 
 export const newsApi = {

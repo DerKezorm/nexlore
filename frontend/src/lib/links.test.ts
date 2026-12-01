@@ -139,13 +139,13 @@ describe('wiki links in the editor, answered by the server', () => {
 describe('a link that names another space in front', () => {
   const spaces = [
     { name: 'Work', role: 'manage' },
-    { name: 'Homelab', role: 'write' },
+    { name: 'Homelab', role: 'edit' },
     { name: 'Reading', role: 'read' },
   ]
 
   it('says which space and what is left, without case', () => {
-    expect(linkedSpace('Homelab/Why ZFS', spaces, 'Work')).toEqual({ space: 'Homelab', role: 'write', rest: 'Why ZFS' })
-    expect(linkedSpace('homelab/Pools/ZFS#Why|so', spaces, 'Work')).toEqual({ space: 'Homelab', role: 'write', rest: 'Pools/ZFS' })
+    expect(linkedSpace('Homelab/Why ZFS', spaces, 'Work')).toEqual({ space: 'Homelab', role: 'edit', rest: 'Why ZFS' })
+    expect(linkedSpace('homelab/Pools/ZFS#Why|so', spaces, 'Work')).toEqual({ space: 'Homelab', role: 'edit', rest: 'Pools/ZFS' })
     expect(linkedSpace('/Reading/Book', spaces, 'Work')?.role).toBe('read')
   })
 

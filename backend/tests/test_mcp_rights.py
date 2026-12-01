@@ -373,8 +373,10 @@ def test_members_need_the_manage_right_and_never_operator_powers(world: World) -
     assert failure(call(operator_key, "list_members", space="Garden")) == "Not found."
     token = world.key("write")
     set_rights(world, token, invite_member="allow", remove_member="allow")
+    # Since 1.20.0 the space is shared at once (the shared module teilen), not only offered.
     invited = value(call(token, "invite_member", space="Garden", person="bob", role="read"))
-    assert invited["invited"] is True
+    assert invited == {"name": "bob", "role": "read"}
+    assert "bob" in {member["name"] for member in value(call(token, "list_members", space="Garden"))}
     person("carl")
     join(world.anna, "Garden", "carl", "read")
     assert {member["name"] for member in value(call(token, "list_members", space="Garden"))} >= {"anna", "carl"}

@@ -26,16 +26,13 @@ async function space(page: Page, name: string, note: string, content: string) {
   expect((await page.request.post('/api/notes', { data: { folder: name, title: note, content }, headers })).status()).toBe(201)
 }
 
+/** An invitation link into a space (the route stays for the operator's tools; the dialog "Share" of 1.20.0 invites
+ * nobody new, decision 6 of the plan "Teilen – Modul"). */
 async function inviteLink(page: Page, spaceName: string, role: 'Read' | 'Write'): Promise<string> {
-  await page.goto('/settings?tab=spaces')
-  const row = page.locator('#spaces li', { hasText: spaceName })
-  await row.getByRole('button', { name: 'Members' }).click()
-  const dialog = page.getByRole('dialog', { name: `Members of ${spaceName}` })
-  await dialog.locator('form', { hasText: 'Create invitation link' }).getByLabel('Right').selectOption({ label: role })
-  await dialog.getByRole('button', { name: 'Create invitation link' }).click()
-  const link = await dialog.getByRole('textbox', { name: 'Copy' }).inputValue()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  return link
+  const headers = { 'X-Nexlore-Client': 'tab-e2einvite' }
+  const made = await page.request.post(`/api/spaces/${encodeURIComponent(spaceName)}/invites`, { data: { role: role === 'Read' ? 'read' : 'edit', days: 1 }, headers })
+  expect(made.status()).toBe(201)
+  return (await made.json()).link as string
 }
 
 async function accept(browser: Browser, link: string, name: string): Promise<Page> {
@@ -81,7 +78,7 @@ test('an invitation brings a new account into exactly one space', async ({ page,
   const spaces = dora.locator('#spaces li')
   await expect(spaces).toHaveCount(1)
   await expect(spaces.first()).toContainText('Team')
-  await expect(spaces.first()).toContainText('Write')
+  await expect(spaces.first()).toContainText('Edit')
   // Nothing of the operator's other spaces, not even in the search.
   await dora.keyboard.press('Control+k')
   await dora.getByPlaceholder('Search notes …').fill('quinceapple')
@@ -256,25 +253,6 @@ test('a reader sees what changed since the last visit, proposes a change, and th
   await expect(reader.getByTestId('menu-proposals')).toContainText(`Taken over by ${OPERATOR.name}`)
 })
 
-test('the only manager is asked before giving the space up, and the dialog closes instead of failing', async ({ page: operator, browser }) => {
-  await space(operator, 'Harbour', 'Tides', '# Tides\n\nHigh water at noon.\n')
-  const link = await inviteLink(operator, 'Harbour', 'Read')
-  const person = await accept(browser, link, 'lona')
-  const headers = { 'X-Nexlore-Client': 'tab-e2elona0' }
-  expect((await person.request.post('/api/spaces', { data: { name: 'Lonely' }, headers })).status()).toBe(201)
-  await person.goto('/settings?tab=spaces')
-  await person.locator('#spaces li', { hasText: 'Lonely' }).getByRole('button', { name: 'Members' }).click()
-  const dialog = person.getByRole('dialog', { name: 'Members of Lonely' })
-  await dialog.getByLabel('Right of lona').selectOption({ label: 'Read' })
-  await expect(dialog.getByRole('alert')).toContainText('only one who may manage')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(dialog.getByLabel('Right of lona')).toHaveValue('manage')
-  await dialog.getByLabel('Right of lona').selectOption({ label: 'Read' })
-  await dialog.getByRole('button', { name: 'Give it up anyway' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(person.getByText('Your right in this space does not allow that.')).toHaveCount(0)
-})
-
 test('a member taken out of a space sees the open note go instead of asking in vain', async ({ page, browser }) => {
   await space(page, 'Dunes', 'Sand', '# Sand\n\nFine grains.\n')
   const link = await inviteLink(page, 'Dunes', 'Read')
@@ -287,24 +265,30 @@ test('a member taken out of a space sees the open note go instead of asking in v
   await expect(reader.getByTestId('sidebar-tree').getByText('Dunes', { exact: true })).toHaveCount(0)
 })
 
-test('naming an account invites it, and it joins only by accepting under New', async ({ page, browser }) => {
+test('sharing a space: a tap shares it at once, the person finds it under New and may leave it again', async ({ page, browser }) => {
   await space(page, 'Orchard', 'Apples', '# Apples\n\nBoskoop and Cox.\n')
   await space(page, 'Meadow', 'Grass', '# Grass\n\nTall.\n')
   const person = await accept(browser, await inviteLink(page, 'Meadow', 'Read'), 'pia')
-  await page.goto('/settings?tab=spaces')
-  await page.locator('#spaces li', { hasText: 'Orchard' }).getByRole('button', { name: 'Members' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Members of Orchard' })
-  await dialog.getByLabel('Username').fill('pia')
-  await dialog.getByRole('button', { name: 'Invite', exact: true }).click()
-  await expect(dialog.getByRole('status')).toContainText('finds the invitation under “New”')
-  await expect(dialog.getByLabel('Right of pia')).toHaveCount(0)
+  await page.goto('/settings/spaces')
+  await page.locator('#spaces li', { hasText: 'Orchard' }).getByRole('button', { name: 'Share' }).click()
+  const dialog = page.getByTestId('share-dialog')
+  await expect(dialog.getByRole('heading', { name: 'Share “Orchard”' })).toBeVisible()
+  // Nobody new is invited here; the operator finds the accounts behind the link.
+  await expect(dialog.getByTestId('share-invite')).toContainText('Settings › Server › Accounts')
+  await expect(dialog.getByTestId('share-invite-link')).toBeVisible()
+  await dialog.getByTestId('share-level-edit').click()
+  await dialog.getByRole('button', { name: 'Add pia' }).click()
+  await expect(dialog.getByRole('button', { name: 'pia has access' })).toBeVisible()
+  await expect(dialog.getByTestId('share-row').filter({ hasText: 'pia' })).toHaveCount(1)
+  await dialog.getByTestId('share-done').click()
+  await expect(dialog).toHaveCount(0)
   await person.goto('/')
+  await expect(person.getByTestId('sidebar-tree').getByText('Orchard', { exact: true })).toBeVisible()
   const news = person.getByTestId('sidebar-news')
   await news.getByRole('button', { name: /New since your last visit/ }).click()
-  await expect(news.locator('[data-notice="invite"]')).toContainText('invites you into “Orchard”')
+  await expect(news.locator('[data-notice="shared"]')).toContainText('shared “Orchard” with you (Edit)')
+  await news.getByTestId('notice-leave').click()
   await expect(person.getByTestId('sidebar-tree').getByText('Orchard', { exact: true })).toHaveCount(0)
-  await news.getByRole('button', { name: 'Accept' }).click()
-  await expect(person.getByTestId('sidebar-tree').getByText('Orchard', { exact: true })).toBeVisible()
 })
 
 test('the operator never sets a password: a link lets the person set a new one, and signing in works with it', async ({ page, browser }) => {

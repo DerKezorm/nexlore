@@ -2,15 +2,17 @@
 
 Zurück zu [[00 Willkommen|Willkommen]].
 
-## Mitglieder eines Bereichs
+## Einen Bereich teilen
 
-Rechtsklick auf einen Bereich, dann **Mitglieder und Einstellungen**. Dort lädst du jemanden ein, per Link zum Kopieren, per Mail oder mit dem Namen eines vorhandenen Kontos, und gibst ein Recht. Wer per Name eingeladen ist, findet die Einladung unter **Neu seit deinem letzten Besuch** und nimmt sie an oder lehnt sie ab.
+Rechtsklick auf einen Bereich, dann **Teilen …** (oder **Einstellungen › Bereiche › Teilen**). Oben suchst du nach Name oder ganzer Mailadresse, darunter stehen alle Konten des Servers mit Profilbild. Wähle das **Recht** und tippe eine Person an: Sie hat den Bereich sofort und findet unter **Neu seit deinem letzten Besuch** einen Hinweis mit **Verlassen**. Unter **Hat Zugriff** änderst du das Recht je Person oder nimmst es zurück. Neue Personen lädt der Betreiber unter **Einstellungen › Server › Konten** ein.
 
 | Recht | darf |
 | --- | --- |
 | Lesen | Notizen lesen und durchsuchen |
-| Schreiben | dazu anlegen, ändern, verschieben, löschen |
-| Verwalten | dazu einladen, Rechte vergeben, teilen, den Bereich umbenennen |
+| Bearbeiten | dazu anlegen, ändern, verschieben, löschen |
+| Verwalten | dazu teilen, Rechte vergeben, öffentliche Seiten anlegen, den Bereich umbenennen |
+
+Ein Bereich gehört niemandem allein, sondern denen, die ihn verwalten. Der letzte Verwalter bleibt; wer gehen will, macht vorher jemand anderen zum Verwalter. Sein eigenes Recht ändert niemand selbst.
 
 Was jemand nicht lesen darf, verrät nexlore nirgends: nicht auf der Karte, nicht in der Suche, nicht bei den Rückverweisen.
 

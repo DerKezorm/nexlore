@@ -188,7 +188,7 @@ export function AppShell() {
     if (location.pathname.startsWith('/note/')) {
       const path = notePathOf(location.pathname) ?? ''
       const role = spaces.find((space) => space.name === path.split('/')[0])?.role
-      if (role === 'write' || role === 'manage') return folderOf(path)
+      if (role === 'edit' || role === 'manage') return folderOf(path)
     }
     return home?.name ?? null
   }

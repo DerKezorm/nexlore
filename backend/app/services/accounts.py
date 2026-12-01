@@ -198,6 +198,9 @@ def create_invite(
 ) -> tuple[Invite, str]:
     if days not in INVITE_DAYS:
         raise AccountError("invalid_days", "Choose 1, 7 or 30 days.", 422)
+    from .rights import normal_role
+
+    space_role = normal_role(space_role) or ""
     if space_id is None and space_role:
         raise AccountError("invalid_role", "A right needs a space.", 422)
     if space_id is not None and space_role not in SPACE_ROLES:
@@ -248,10 +251,13 @@ def consume(db: Session, invite: Invite) -> bool:
 
 def grant(db: Session, account: Account, space_id: int, role: str) -> None:
     """Gives an account a right in a space; a right it has already is only ever raised, never lowered, this way."""
+    from .rights import at_least, normal_role
+
+    role = normal_role(role) or role
     membership = db.get(Membership, (space_id, account.id))
     if membership is None:
         db.add(Membership(space_id=space_id, account_id=account.id, role=role))
-    elif SPACE_ROLES.index(role) > SPACE_ROLES.index(membership.role):
+    elif not at_least(membership.role, role):
         membership.role = role
 
 
