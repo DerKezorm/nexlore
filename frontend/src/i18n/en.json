@@ -572,7 +572,28 @@
     "emptyMember": "No notes yet. Write the first one.",
     "places": "Places on the map",
     "placeGroup_one": "{{name}}, one note",
-    "placeGroup_other": "{{name}}, {{count}} notes"
+    "placeGroup_other": "{{name}}, {{count}} notes",
+    "atlas": {
+      "chooser": "Space",
+      "chooseSpace": "Choose the space the map shows",
+      "search": "Search the map",
+      "searchPlaceholder": "Find a note on the map",
+      "clear": "Clear",
+      "cancel": "Cancel",
+      "nothingFound": "No note found",
+      "legend": {
+        "folders": "Folders in the space",
+        "tags": "Tags in the space",
+        "topics": "Topics in the space"
+      },
+      "connected": "Connected with",
+      "fit": "Show the whole space",
+      "keys": "Keys: [ and ] change the space, 0 shows all of it, + and − zoom, arrows move",
+      "hint": "Scroll to zoom · drag to move · a click on a note shows it, a second one opens it",
+      "loading": "Loading the map …",
+      "failed": "The map could not be loaded.",
+      "retry": "Try again"
+    }
   },
   "note": {
     "notFound": "This note does not exist.",

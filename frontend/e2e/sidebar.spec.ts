@@ -136,7 +136,9 @@ test('a click on a folder name opens it on the map as well, and the menu flies t
   await row(page, 'Tidy').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Show in the graph' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('navigation', { name: 'Position in the graph' })).toContainText('Tidy')
+  // Its space on the map, flown to the folder.
+  await expect(page.getByTestId('graph-canvas')).toHaveAttribute('data-space', 'Zoo')
+  await expect(page.getByTestId('atlas-pill').filter({ hasText: 'Tidy' })).toBeVisible()
 })
 
 test("the editor's context menu formats, turns a paragraph into a heading, and opens a linked note", async ({ page }) => {

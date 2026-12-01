@@ -76,13 +76,12 @@ test('renaming a note rewrites the link in another space and names who did it', 
   await expect(page.getByText('rename by tester')).toBeVisible()
 })
 
-test('the map asks for the bundles between spaces once the maps are there', async ({ page }) => {
-  // The browser asks after the overviews of every space it shows: by then the maps the counts refer to exist.
-  const answer = page.waitForResponse(
-    async (response) => response.url().includes('/api/graph/across') && (await response.json()).links.length > 0,
-  )
+test('the map of a space names the spaces it links to, and the counts', async ({ page }) => {
+  const answer = await (await page.request.get('/api/graph/atlas?space=Zone')).json()
+  expect(answer.elsewhere.map((entry: [string, number]) => entry[0])).toContain('Zoo')
+  expect(answer.elsewhere.every((entry: [string, number]) => entry[1] > 0)).toBe(true)
+  await page.addInitScript(() => localStorage.setItem('nexlore.map.space', 'Zone'))
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page.getByRole('img', { name: 'Graph' })).toBeVisible()
-  const across = await (await answer).json()
-  expect(across.links.every((pair: number[]) => pair.length === 3 && pair[2] > 0)).toBe(true)
+  await expect(page.getByTestId('atlas-elsewhere').filter({ hasText: 'Zoo' })).toBeVisible()
 })

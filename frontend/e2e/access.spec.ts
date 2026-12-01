@@ -91,26 +91,23 @@ test('Tab first reaches a jump to the content, which takes the focus there (P8.9
 })
 
 test('the map can be walked by Tab and a note opened with Enter; it has a heading (P8.10, P8.19)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nexlore.map.space', 'Work'))
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Map', level: 1 })).toBeAttached()
   const canvas = page.getByTestId('graph-canvas')
-  await expect(canvas).toBeVisible()
-  const places = page.getByTestId('graph-places').getByRole('button')
-  await expect(places.first()).toBeAttached({ timeout: 10_000 })
+  await expect(canvas).toHaveAttribute('data-space', 'Work')
+  // The names on the map are buttons: the islands first, then the notes.
+  const pills = page.getByTestId('atlas-pill')
+  await expect(pills.first()).toBeAttached({ timeout: 10_000 })
   await canvas.focus()
   await page.keyboard.press('Tab')
-  await expect(places.first()).toBeFocused()
-  await expect(places.first()).toBeVisible()
-  // Into a small space: its notes come next, and Enter opens one.
-  const year = page.getByTestId('graph-places').getByRole('button', { name: /^Year, / })
-  await year.focus()
-  await page.keyboard.press('Enter')
-  const note = page.getByTestId('graph-places').locator('button[data-place="note"]').first()
-  // Late in a full run (some 650 notes, a busy machine, no graphics card) the map swung in for up to 14 s, and the
-  // places follow only a map that stands still (measured 06.10.2026).
-  await expect(note).toBeAttached({ timeout: 30_000 })
+  await expect(pills.first()).toBeFocused()
+  const note = page.getByTestId('atlas-note').filter({ hasText: /^Plan$/ })
   await note.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Plan' })).toBeVisible()
+  await page.getByTestId('atlas-note').filter({ hasText: /^Plan$/ }).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/note\//)
 })
@@ -154,9 +151,8 @@ test('with less motion asked for, the map does not fly (P8.21)', async ({ page }
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   const canvas = page.getByTestId('graph-canvas')
-  await expect(canvas).toHaveAttribute('data-zoom', /./)
-  // The map at rest first: it fits itself once the spaces are there, and only then lists its places.
-  await expect(page.getByTestId('graph-places').locator('li').first()).toBeAttached({ timeout: 15_000 })
+  await expect(canvas).toHaveAttribute('data-zoom', /\d/)
+  await expect(page.getByTestId('atlas-pill').first()).toBeAttached({ timeout: 15_000 })
   const before = await canvas.getAttribute('data-zoom')
   await canvas.focus()
   await page.keyboard.press('+')

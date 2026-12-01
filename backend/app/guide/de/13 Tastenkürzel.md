@@ -40,7 +40,9 @@ Eigene Tasten für jeden Befehl legst du in der Befehlspalette fest: das Tastatu
 | --- | --- |
 | Pfeile | verschieben |
 | `+` und `-` | zoomen |
-| `0` | alles zeigen |
-| `Tab` | von Blase zu Blase, `Enter` fliegt hinein oder öffnet die Notiz |
+| `0` | den ganzen Bereich zeigen |
+| `[` und `]` | Bereich davor und danach |
+| `Escape` | Auswahl aufheben |
+| `Tab` | von Name zu Name, `Enter` fliegt zum Ordner oder wählt die Notiz, ein zweites `Enter` öffnet sie |
 
 Die Tasten der Leinwand stehen bei ihr. Weiter mit [[14 Die Leinwand]].

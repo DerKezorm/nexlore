@@ -22,6 +22,7 @@ from ..db import SessionLocal
 from ..deps import Account, need, readable_spaces
 from ..errors import error
 from ..models import MANAGE, READ, File, Space
+from ..services import atlas as atlas_service
 from ..services import graphstore, paths, rights
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
@@ -69,6 +70,30 @@ def overview(request: Request, account: Account, space: SpaceName, cloud: Cloud 
     result["tile"] = graphstore.TILE
     result["working"] = graphstore.worker.pending(space_id, cloud)
     return _packed(request, result)
+
+
+@router.get("/atlas")
+def atlas(request: Request, account: Account, space: SpaceName, cloud: Cloud = "folders") -> Response:
+    """Everything the atlas of one space is drawn from: its notes, their links, where they lead to other spaces, and
+    for tags and topics the group of each note. The browser lays it out itself, as the app does."""
+    space_id = _space_id(account, space)
+    readable = readable_spaces(account)
+    with SessionLocal() as db:
+        result = atlas_service.atlas(db, space_id, space, cloud, readable)
+        result["manage"] = rights.at_least(rights.role_in(db, account, space_id), MANAGE)
+        if cloud == "topics":
+            found = graphstore.state(db, space_id, "topics")
+            result["built"] = found.built_at.isoformat() if found is not None and found.built_at else None
+            result["working"] = graphstore.worker.pending(space_id, "topics")
+    return _packed(request, result)
+
+
+@router.get("/atlas/spaces")
+def atlas_spaces(account: Account) -> dict[str, Any]:
+    """The notes of every readable space, the inbox left out: the atlas's chooser."""
+    readable = readable_spaces(account)
+    with SessionLocal() as db:
+        return {"counts": atlas_service.counts(db, readable)}
 
 
 @router.get("/tiles")

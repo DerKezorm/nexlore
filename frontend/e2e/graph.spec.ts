@@ -1,6 +1,6 @@
 /**
- * The graph through the interface, against the real backend and the prepared vault: the map of every space, the
- * clouds, a note's card, flying to a search hit, the local graph on the note page, the phone.
+ * The map through the interface, against the real backend and the prepared vault: the atlas of one space (chooser,
+ * islands, legend, search, card, keys, the pointer and fingers), the local graph on the note page.
  */
 import { type Page } from '@playwright/test'
 import { expect, test } from './fixtures'
@@ -16,36 +16,285 @@ function collectProblems(page: Page): string[] {
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the prepared vault')
 
-test.beforeEach(async ({ page }) => {
-  // Every test starts with the folder cloud, whatever the one before chose.
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem('e2e-cloud-set')) {
-      localStorage.setItem('nexlore.graph.cloud', 'folders')
-      sessionStorage.setItem('e2e-cloud-set', '1')
+/** The map starts on `space` with the folders, whatever the test before chose (once per test, not on every load). */
+function startOn(space: string) {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript((name) => {
+      if (!sessionStorage.getItem('e2e-map-set')) {
+        localStorage.setItem('nexlore.graph.cloud', 'folders')
+        localStorage.setItem('nexlore.map.space', name)
+        sessionStorage.setItem('e2e-map-set', '1')
+      }
+    }, space)
+  })
+}
+
+// The tab beside the note is kept with the account, and the tests share one: back after each.
+test.afterEach(async ({ page }) => {
+  await page.request.put('/api/me/appearance', { data: { panel: true, panel_tab: 'links' }, headers: { 'X-Nexlore-Client': 'tab-e2e-panel' } })
+})
+
+const canvasOf = (page: Page) => page.getByTestId('graph-canvas')
+
+/** The names on the map take no pointer themselves (the map finds what lies under it): clicked where they stand. */
+async function clickName(page: Page, name: string) {
+  const box = (await page.getByTestId('atlas-note').filter({ hasText: new RegExp(`^${name}$`) }).boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+const zoom = async (page: Page) => Number(await canvasOf(page).getAttribute('data-zoom'))
+
+/** Fitted and at rest: the zoom set and no longer changing. */
+async function settled(page: Page): Promise<number> {
+  const canvas = canvasOf(page)
+  await expect(canvas).toHaveAttribute('data-zoom', /\d/)
+  let last = -1
+  await expect
+    .poll(async () => {
+      const now = await zoom(page)
+      const same = now === last
+      last = now
+      return same
+    }, { intervals: [200] })
+    .toBe(true)
+  return last
+}
+
+test.describe('in the space Work', () => {
+  startOn('Work')
+
+  test('one space fitted, chosen on top and kept after a reload, with its folders as islands', async ({ page }) => {
+    const problems = collectProblems(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Work')
+    const chips = page.getByTestId('atlas-chip')
+    await expect(chips.filter({ hasText: 'Work' })).toHaveAttribute('aria-pressed', 'true')
+    // Only spaces with notes, each with its number.
+    await expect(chips.filter({ hasText: 'Home' })).toContainText(/Home\s*\d+/)
+    await expect(page.getByTestId('atlas-pill').filter({ hasText: 'Ideas' })).toBeVisible()
+    const legend = page.getByTestId('atlas-legend')
+    await expect(legend.getByText('Folders in the space')).toBeVisible()
+    await expect(legend.getByTestId('atlas-island').filter({ hasText: 'Ideas' })).toBeVisible()
+    // Every note named, none over another.
+    const boxes = await page.getByTestId('atlas-names').locator('button, span[data-testid]').evaluateAll((list) =>
+      list.map((element) => element.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom]),
+    )
+    for (const [k, a] of boxes.entries()) {
+      for (const b of boxes.slice(k + 1)) expect(a[2] <= b[0] + 0.5 || b[2] <= a[0] + 0.5 || a[3] <= b[1] + 0.5 || b[3] <= a[1] + 0.5).toBe(true)
     }
+    await chips.filter({ hasText: 'Home' }).click()
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Home')
+    await page.reload()
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Home')
+    await expect(page.getByTestId('atlas-chip').filter({ hasText: 'Home' })).toHaveAttribute('aria-pressed', 'true')
+    expect(problems).toEqual([])
+  })
+
+  test('a click on a note lights it and its neighbours and shows its card, a second one opens it', async ({ page }) => {
+    const problems = collectProblems(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await settled(page)
+    const plan = page.getByTestId('atlas-note').filter({ hasText: /^Plan$/ })
+    await clickName(page, 'Plan')
+    const card = page.getByTestId('graph-card')
+    await expect(card.getByRole('heading', { name: 'Plan' })).toBeVisible()
+    await expect(card.getByText('1 backlink')).toBeVisible()
+    // Plan and Garden lit, the rest of Work faint.
+    await expect(canvasOf(page)).toHaveAttribute('data-lit', '2')
+    await expect(plan).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(card).toHaveCount(0)
+    // A second click opens it; the card may lie over the name now, so the second one comes from the keyboard.
+    await clickName(page, 'Plan')
+    await expect(plan).toHaveAttribute('aria-pressed', 'true')
+    await plan.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/note\/Work\/Plan\.md$/)
+    expect(problems).toEqual([])
+  })
+
+  test('the pointer over a note lights it and its neighbours', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await settled(page)
+    await expect(canvasOf(page)).toHaveAttribute('data-lit', '')
+    const box = (await page.getByTestId('atlas-note').filter({ hasText: /^Garden$/ }).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(canvasOf(page)).toHaveAttribute('data-lit', '2')
+    await page.mouse.move(5, 300)
+    await expect(canvasOf(page)).toHaveAttribute('data-lit', '')
+  })
+
+  test('the keys change the space, zoom, move and show the whole space', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const fitted = await settled(page)
+    await canvasOf(page).focus()
+    await page.keyboard.press('+')
+    await expect.poll(() => zoom(page)).toBeGreaterThan(fitted * 1.4)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('0')
+    await expect.poll(() => zoom(page)).toBeCloseTo(fitted, 3)
+    const spaces = await page.getByTestId('atlas-chip').evaluateAll((list) => list.map((chip) => chip.getAttribute('data-space')))
+    const at = spaces.indexOf('Work')
+    await page.keyboard.press(']')
+    await expect(canvasOf(page)).toHaveAttribute('data-space', spaces[(at + 1) % spaces.length]!)
+    await page.keyboard.press('[')
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Work')
+  })
+
+  test('the search finds a note of another space and flies there, in its space', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await settled(page)
+    await page.getByTestId('atlas-search').locator('visible=true').fill('Shopp')
+    await page.getByTestId('atlas-results').getByRole('button', { name: /Shopping/ }).click()
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Home')
+    await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Shopping' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('atlas-chip').filter({ hasText: 'Home' })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => Number(await canvasOf(page).getAttribute('data-closeness'))).toBeGreaterThan(3)
+  })
+
+  test('a note chosen in the sidebar before its space has come is shown once it has', async ({ page }) => {
+    // A slow server (seen on a CI machine): the sidebar is there, the space is not yet.
+    await page.route('**/api/graph/atlas?*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500))
+      await route.continue()
+    })
+    await page.goto('/')
+    await (await treeNote(page, 'Shopping')).click()
+    await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Shopping' })).toBeVisible({ timeout: 15_000 })
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Home')
+  })
+
+  test('a search hit of the header lands on the map with ?focus', async ({ page }) => {
+    await page.goto('/?focus=' + encodeURIComponent('Work/Ideas/Garden.md'))
+    await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Garden' })).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('a click on an island in the legend flies there; the whole space comes back', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const fitted = await settled(page)
+    await page.getByTestId('atlas-legend').getByTestId('atlas-island').filter({ hasText: 'Ideas' }).click()
+    // Work is small: fitted it stands close already, and no flight goes nearer than twelve times.
+    await expect.poll(() => zoom(page)).toBeGreaterThan(fitted * 1.2)
+    await page.getByTestId('atlas-fit').click()
+    await expect.poll(() => zoom(page)).toBeCloseTo(fitted, 3)
+  })
+
+  test('the glow of the map is switched off in the settings, for the own account', async ({ page }) => {
+    const canvas = canvasOf(page)
+    await page.goto('/')
+    await expect(canvas).toHaveAttribute('data-glow', '1.00')
+    await page.goto('/settings?tab=looks')
+    await page.getByRole('checkbox', { name: /Glow on the map/ }).uncheck()
+    await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).appearance.graph_glow).toBe(false)
+    try {
+      await page.goto('/')
+      await expect(canvas).toHaveAttribute('data-glow', '0.00')
+    } finally {
+      await page.request.put('/api/me/appearance', { data: { graph_glow: true }, headers: { 'X-Nexlore-Client': 'tab-e2e-glow' } })
+    }
+  })
+
+  test('tags and topics are islands too; the operator may have the topics worked out again', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const clouds = page.getByRole('radiogroup', { name: 'Group by' })
+    await clouds.getByRole('radio', { name: 'Tags' }).click()
+    await expect(page.getByTestId('atlas-pill').filter({ hasText: '#project' })).toBeVisible()
+    await expect(page.getByTestId('atlas-legend').getByText('Tags in the space')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Tags' })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Topics' }).click()
+    const again = page.getByRole('button', { name: 'Work out again' })
+    await expect(again).toBeVisible()
+    const asked = page.waitForResponse((response) => response.url().includes('/api/graph/topics') && response.request().method() === 'POST')
+    await again.click()
+    expect((await asked).status()).toBe(202)
+    await expect(page.getByText(/Topics worked out/)).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Folders' }).click()
   })
 })
 
-// The tab beside the note and the spaces on the map are kept with the account, and the tests share one: back after each.
-test.afterEach(async ({ page }) => {
-  await page.request.put('/api/me/appearance', { data: { panel: true, panel_tab: 'links', graph_hidden: [] }, headers: { 'X-Nexlore-Client': 'tab-e2e-panel' } })
+test.describe('in the space Zone', () => {
+  startOn('Zone')
+
+  test('the legend names the spaces this one links to, and a click goes there', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const other = page.getByTestId('atlas-legend').getByTestId('atlas-elsewhere').filter({ hasText: 'Zoo' })
+    await expect(other).toContainText(/\d+ links?/)
+    await other.click()
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Zoo')
+  })
 })
 
-test('the map lists every space, and the chosen cloud stays after a reload', async ({ page }) => {
-  const problems = collectProblems(page)
-  await page.goto('/')
-  await expect(page.getByRole('img', { name: 'Graph' })).toBeVisible()
-  const clouds = page.getByRole('radiogroup', { name: 'Group by' })
-  await expect(clouds.getByRole('radio', { name: 'Folders' })).toHaveAttribute('aria-checked', 'true')
-  const card = page.getByTestId('graph-filters')
-  for (const space of ['Work', 'Home', 'Writing', 'Media']) await expect(card.getByRole('button', { name: new RegExp(`^${space}`) })).toBeVisible()
-  await clouds.getByRole('radio', { name: 'Tags' }).click()
-  await expect(clouds.getByRole('radio', { name: 'Tags' })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText('A note with several tags stands under its first.')).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Tags' })).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Folders' }).click()
-  expect(problems).toEqual([])
+test.describe('on a phone', () => {
+  startOn('Work')
+
+  test('the space is chosen from a list, the search opens on its button, nothing is wider than the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/')
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Work')
+    await page.getByTestId('atlas-menu').click()
+    const menu = page.getByRole('menu')
+    await menu.getByRole('menuitemradio', { name: /Home/ }).click()
+    await expect(canvasOf(page)).toHaveAttribute('data-space', 'Home')
+    await page.getByRole('button', { name: 'Search the map' }).click()
+    await expect(page.getByTestId('atlas-search').locator('visible=true')).toBeFocused()
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.goto('/note/Work/Plan.md')
+    // Beside the note is a sheet from below on a phone, opened from the header of the note.
+    await expect(page.getByTestId('note-panel')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Column beside the note' }).click()
+    await expect(page.getByTestId('note-panel')).toHaveAttribute('data-place', 'bottom')
+    await page.getByTestId('note-panel').getByRole('tab', { name: 'Graph' }).click()
+    await expect(page.getByTestId('local-graph')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('note-panel')).toHaveCount(0)
+  })
+
+  test('two fingers zoom the map, one finger moves it', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/')
+    const canvas = canvasOf(page)
+    const before = await settled(page)
+    const box = (await canvas.boundingBox())!
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    // Two touch pointers, moving apart to four times their distance.
+    await canvas.evaluate((element, [x, y]) => {
+      const send = (type: string, id: number, px: number, py: number) =>
+        element.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: px, clientY: py, bubbles: true, isPrimary: id === 1 }))
+      send('pointerdown', 1, x - 20, y)
+      send('pointerdown', 2, x + 20, y)
+      for (let step = 1; step <= 10; step++) {
+        send('pointermove', 1, x - 20 - step * 6, y)
+        send('pointermove', 2, x + 20 + step * 6, y)
+      }
+      send('pointerup', 1, x - 80, y)
+      send('pointerup', 2, x + 80, y)
+    }, [cx, cy])
+    await expect.poll(() => zoom(page)).toBeGreaterThan(before * 3.5)
+    const zoomed = await zoom(page)
+    expect(zoomed).toBeLessThan(before * 4.5)
+    // One finger moves the map and does not zoom.
+    await canvas.evaluate((element, [x, y]) => {
+      const send = (type: string, px: number) =>
+        element.dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'touch', clientX: px, clientY: y, bubbles: true, isPrimary: true }))
+      send('pointerdown', x)
+      for (let step = 1; step <= 10; step++) send('pointermove', x + step * 10)
+      send('pointerup', x + 100)
+    }, [cx, cy])
+    await page.waitForTimeout(200)
+    expect(await zoom(page)).toBeCloseTo(zoomed, 5)
+  })
 })
 
 /** The tree draws only what is in view: other tests add spaces, so a note may first have to be scrolled to, as by hand. */
@@ -66,37 +315,6 @@ async function treeNote(page: Page, name: string) {
   }
   return button
 }
-
-test('a note chosen in the sidebar gets its card on the map, and the card opens it', async ({ page }) => {
-  const problems = collectProblems(page)
-  await page.goto('/')
-  await (await treeNote(page, 'Plan')).click()
-  const card = page.getByTestId('graph-card')
-  await expect(card.getByRole('heading', { name: 'Plan' })).toBeVisible()
-  await expect(card.getByText('1 backlink')).toBeVisible()
-  await expect(card.getByRole('button', { name: 'Garden' })).toBeVisible()
-  await card.getByRole('button', { name: 'Open' }).click()
-  await expect(page).toHaveURL(/\/note\/Work\/Plan\.md$/)
-  expect(problems).toEqual([])
-})
-
-test('a note chosen before the map has come is shown once it has', async ({ page }) => {
-  // A slow server (seen on a CI machine): the sidebar is there, the map of the space is not yet.
-  await page.route('**/api/graph/overview?*', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2500))
-    await route.continue()
-  })
-  await page.goto('/')
-  await (await treeNote(page, 'Plan')).click()
-  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Plan' })).toBeVisible({ timeout: 15_000 })
-})
-
-test('a search hit flies to the note on the map', async ({ page }) => {
-  await page.goto('/?focus=' + encodeURIComponent('Work/Ideas/Garden.md'))
-  // Late in a full run the map page was so busy that the card took longer than 5 s (06.10.2026).
-  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Garden' })).toBeVisible({ timeout: 15_000 })
-  await expect(page).toHaveURL(/\/$/)
-})
 
 test('the note page shows the neighbourhood, one to three links deep, and leads to the big graph', async ({ page }) => {
   const problems = collectProblems(page)
@@ -125,196 +343,11 @@ test('the note page shows the neighbourhood, one to three links deep, and leads 
   expect(problems).toEqual([])
 })
 
-// How long the map may take to come to rest. Without a graphics card, under the load of the whole run, it took 8 to 14 s
-// (measured 05.10.2026); the CI for 1.5.2 still saw it moving after 10.
-const SETTLES = 20_000
-
-test('the focus fades the rest in by degrees, the wheel glides, and a note dragged stays where it is dropped', async ({ page }) => {
-  test.slow()
-  const problems = collectProblems(page)
-  await page.setViewportSize({ width: 1280, height: 800 })
-  const canvas = page.getByTestId('graph-canvas')
-  // From the first frame on: every value the fade takes, to see that it goes by degrees.
-  await page.addInitScript(() => {
-    const seen: string[] = []
-    ;(window as unknown as { fades: string[] }).fades = seen
-    const look = () => {
-      const value = document.querySelector('[data-testid="graph-canvas"]')?.getAttribute('data-fade')
-      if (value && seen[seen.length - 1] !== value) seen.push(value)
-      requestAnimationFrame(look)
-    }
-    requestAnimationFrame(look)
-  })
-  await page.goto('/?focus=' + encodeURIComponent('Work/Ideas/Garden.md'))
-  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Garden' })).toBeVisible()
-  await expect(canvas).toHaveAttribute('data-fade', '1.00')
-  const fades = await page.evaluate(() => (window as unknown as { fades: string[] }).fades.map(Number))
-  expect(fades.some((value) => value > 0.05 && value < 0.95)).toBe(true)
-  await expect(canvas).toHaveAttribute('data-moving', 'no', { timeout: SETTLES })
-
-  // The wheel: the zoom comes over several frames, not in one jump.
-  const box = (await canvas.boundingBox())!
-  await page.mouse.move(box.x + 40, box.y + 40)
-  const zooms = await page.evaluate(async () => {
-    const element = document.querySelector('[data-testid="graph-canvas"]')!
-    element.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, clientX: 60, clientY: 120, bubbles: true, cancelable: true }))
-    const seen: string[] = []
-    for (let frame = 0; frame < 30; frame++) {
-      await new Promise((resolve) => requestAnimationFrame(resolve))
-      const value = element.getAttribute('data-zoom')!
-      if (seen[seen.length - 1] !== value) seen.push(value)
-    }
-    return seen
-  })
-  expect(zooms.length).toBeGreaterThan(3)
-  await page.keyboard.press('Escape')
-
-  // Dragged with the mouse: the note goes along, then stays where it was dropped.
-  await page.goto('/?focus=' + encodeURIComponent('Work/Ideas/Garden.md'))
-  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Garden' })).toBeVisible()
-  await expect(canvas).toHaveAttribute('data-moving', 'no', { timeout: SETTLES })
-  const place = page.getByTestId('graph-places').locator('button[data-place="note"]', { hasText: /^Garden$/ })
-  // The list of places follows only a map that stands still; a tile arriving late lets it swing in once more
-  // (two rounds in ten, up to some seconds, measured 05.10.2026).
-  await expect(place).toHaveCount(1, { timeout: 20_000 })
-  await expect(canvas).toHaveAttribute('data-moving', 'no', { timeout: SETTLES })
-  const where = async () => place.evaluate((button: HTMLElement) => [parseFloat(button.style.left), parseFloat(button.style.top)])
-  const [x, y] = await where()
-  // The map itself stays: a mouse that held nothing would move the whole map, Garden with it (a mutation passed so).
-  const folder = page.getByTestId('graph-places').locator('button[data-place="group"]').first()
-  await expect(folder).toHaveCount(1)
-  const folderAt = async () => folder.evaluate((button: HTMLElement) => [parseFloat(button.style.left), parseFloat(button.style.top)])
-  const [fx, fy] = await folderAt()
-  await page.mouse.move(box.x + x, box.y + y)
-  await page.mouse.down()
-  for (let step = 1; step <= 10; step++) await page.mouse.move(box.x + x + step * 4, box.y + y + step * 2)
-  await expect(canvas).toHaveAttribute('data-moving', 'yes')
-  await page.mouse.up()
-  await expect(canvas).toHaveAttribute('data-moving', 'no', { timeout: SETTLES })
-  // Where the mouse let go (a pixel either way: the grip is where the dot was hit, not its exact middle).
-  await expect.poll(async () => {
-    const [nx, ny] = await where()
-    return Math.abs(nx - x - 40) <= 2 && Math.abs(ny - y - 20) <= 2
-  }).toBe(true)
-  const [gx, gy] = await folderAt()
-  expect(Math.abs(gx - fx) + Math.abs(gy - fy)).toBeLessThan(1)
-  expect(problems).toEqual([])
-})
-
-test('the glow of the map is switched off in the settings, for the own account', async ({ page }) => {
-  const canvas = page.getByTestId('graph-canvas')
-  await page.goto('/')
-  await expect(canvas).toHaveAttribute('data-glow', '1.00')
-  await page.goto('/settings?tab=looks')
-  await page.getByRole('checkbox', { name: /Glow on the map/ }).uncheck()
-  await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).appearance.graph_glow).toBe(false)
-  try {
-    await page.goto('/')
-    await expect(canvas).toHaveAttribute('data-glow', '0.00')
-  } finally {
-    await page.request.put('/api/me/appearance', { data: { graph_glow: true }, headers: { 'X-Nexlore-Client': 'tab-e2e-glow' } })
-  }
-})
-
 test('a note without links says so in its local graph', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/note/Work/Scratch.md')
   await page.getByTestId('note-panel').getByRole('tab', { name: 'Graph' }).click()
   await expect(page.getByTestId('local-graph').getByText('No links yet.')).toBeVisible()
-})
-
-test('on a phone the clouds sit in a sheet, and nothing is wider than the screen', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 })
-  await page.goto('/')
-  await expect(page.getByRole('img', { name: 'Graph' })).toBeVisible()
-  await page.getByRole('button', { name: 'Folders' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Group by' })
-  await expect(sheet.getByRole('radio', { name: 'Folders' })).toHaveAttribute('aria-checked', 'true')
-  await expect(sheet.getByText('Show daily notes')).toBeVisible()
-  await sheet.getByRole('radio', { name: 'Topics' }).click()
-  await expect(sheet).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Topics' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
-  await page.goto('/note/Work/Plan.md')
-  // Beside the note is a sheet from below on a phone, opened from the header of the note.
-  await expect(page.getByTestId('note-panel')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Column beside the note' }).click()
-  await expect(page.getByTestId('note-panel')).toHaveAttribute('data-place', 'bottom')
-  await page.getByTestId('note-panel').getByRole('tab', { name: 'Graph' }).click()
-  await expect(page.getByTestId('local-graph')).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
-  await page.keyboard.press('Escape')
-  await expect(page.getByTestId('note-panel')).toHaveCount(0)
-})
-
-test('on a low phone screen the sheet scrolls in itself, its clouds stay within reach', async ({ page }) => {
-  // Many spaces made the sheet taller than the screen: its top, with the clouds, lay above it and could not be tapped.
-  await page.setViewportSize({ width: 560, height: 360 })
-  await page.goto('/')
-  await expect(page.getByRole('img', { name: 'Graph' })).toBeVisible()
-  await page.getByRole('button', { name: 'Folders' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Group by' })
-  await expect(sheet.getByTestId('graph-spaces').getByRole('checkbox').nth(5)).toBeAttached()
-  const box = await sheet.boundingBox()
-  expect(box && box.y).toBeGreaterThanOrEqual(0)
-  await sheet.getByRole('radio', { name: 'Tags' }).click()
-  await expect(sheet).toBeHidden()
-  await page.getByRole('button', { name: 'Tags' }).click()
-  await sheet.getByRole('radio', { name: 'Folders' }).click()
-  await expect(sheet).toBeHidden()
-})
-
-test('two fingers zoom the map on a phone, one finger moves it', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 })
-  await page.goto('/')
-  const canvas = page.getByTestId('graph-canvas')
-  // The map fitted into the screen (not the camera's first value before the overview came).
-  await expect(canvas).toHaveAttribute('data-zoom', /\d/)
-  await expect.poll(async () => (await canvas.getAttribute('data-zoom')) ?? '0.05000').not.toBe('0.05000')
-  await page.waitForTimeout(300)
-  const before = Number(await canvas.getAttribute('data-zoom'))
-  const box = (await canvas.boundingBox())!
-  const cx = box.x + box.width / 2
-  const cy = box.y + box.height / 2
-  // Two touch pointers, moving apart to four times their distance.
-  await canvas.evaluate((element, [x, y]) => {
-    const send = (type: string, id: number, px: number, py: number) =>
-      element.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: px, clientY: py, bubbles: true, isPrimary: id === 1 }))
-    send('pointerdown', 1, x - 20, y)
-    send('pointerdown', 2, x + 20, y)
-    for (let step = 1; step <= 10; step++) {
-      send('pointermove', 1, x - 20 - step * 6, y)
-      send('pointermove', 2, x + 20 + step * 6, y)
-    }
-    send('pointerup', 1, x - 80, y)
-    send('pointerup', 2, x + 80, y)
-  }, [cx, cy])
-  await expect.poll(async () => Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThan(before * 3.5)
-  const zoomed = Number(await canvas.getAttribute('data-zoom'))
-  expect(zoomed).toBeLessThan(before * 4.5)
-  // One finger moves the map and does not zoom.
-  await canvas.evaluate((element, [x, y]) => {
-    const send = (type: string, px: number) =>
-      element.dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'touch', clientX: px, clientY: y, bubbles: true, isPrimary: true }))
-    send('pointerdown', x)
-    for (let step = 1; step <= 10; step++) send('pointermove', x + step * 10)
-    send('pointerup', x + 100)
-  }, [cx, cy])
-  await page.waitForTimeout(200)
-  expect(Number(await canvas.getAttribute('data-zoom'))).toBeCloseTo(zoomed, 5)
-})
-
-test('the operator may have the topics worked out again', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Topics' }).click()
-  const again = page.getByRole('button', { name: 'Work out again' })
-  await expect(again).toBeVisible()
-  await expect(page.getByText('from titles, tags, text and links')).toBeVisible()
-  const asked = page.waitForResponse((response) => response.url().includes('/api/graph/topics') && response.request().method() === 'POST')
-  await again.click()
-  expect((await asked).status()).toBe(202)
-  await expect(page.getByText(/Topics worked out/)).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('radiogroup', { name: 'Group by' }).getByRole('radio', { name: 'Folders' }).click()
 })
 
 test('a folder with more notes than a page loads the rest in the sidebar as it scrolls', async ({ page }) => {
@@ -330,68 +363,4 @@ test('a folder with more notes than a page loads the rest in the sidebar as it s
     await page.waitForTimeout(100)
   }
   await expect(tree.getByRole('button', { name: 'Note 619', exact: true })).toBeVisible()
-})
-
-test('the map moves and zooms with the keyboard', async ({ page }) => {
-  await page.goto('/')
-  const canvas = page.getByTestId('graph-canvas')
-  // Fitted: set, and no longer the camera's first value before the overview came.
-  await expect.poll(async () => (await canvas.getAttribute('data-zoom')) ?? '0.05000').not.toBe('0.05000')
-  await page.waitForTimeout(300)
-  const fitted = Number(await canvas.getAttribute('data-zoom'))
-  await canvas.focus()
-  await page.keyboard.press('+')
-  await expect.poll(async () => Number(await canvas.getAttribute('data-zoom'))).toBeGreaterThan(fitted * 1.5)
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('0')
-  await expect.poll(async () => Number(await canvas.getAttribute('data-zoom'))).toBeCloseTo(fitted, 3)
-})
-
-test('the map shows only the spaces chosen, kept with the account, and a note from another brings its space back', async ({ page }) => {
-  const problems = collectProblems(page)
-  await page.goto('/')
-  const canvas = page.getByTestId('graph-canvas')
-  const shown = async () => ((await page.locator('canvas[data-colours]').getAttribute('data-colours')) ?? '').split(' ').filter(Boolean)
-  await expect(canvas).toBeVisible()
-  const card = page.getByTestId('graph-filters')
-  const boxes = card.getByTestId('graph-spaces').getByRole('checkbox')
-  await expect(boxes.first()).toBeVisible()
-  // Every space listed and on the map (the list comes before the last overview).
-  await expect.poll(async () => (await shown()).length > 2 && (await shown()).length === (await boxes.count())).toBe(true)
-  const names = await boxes.evaluateAll((list) => list.map((box) => box.getAttribute('aria-label')))
-  const all = names.length
-  const work = card.getByRole('checkbox', { name: 'Show Work on the map' })
-  await expect(work).toBeChecked()
-  const workColour = (await shown())[names.indexOf('Show Work on the map')]
-
-  // Only this one: the rest is left out, Work keeps its colour, nothing else is asked for.
-  const asked: string[] = []
-  page.on('request', (request) => {
-    const url = new URL(request.url())
-    if (url.pathname === '/api/graph/overview') asked.push(url.searchParams.get('space') ?? '')
-  })
-  await card.getByRole('listitem').filter({ hasText: 'Work' }).first().hover()
-  await card.getByRole('button', { name: 'Show only Work' }).click()
-  await expect.poll(shown).toEqual([workColour])
-  await expect(work).toBeChecked()
-  await expect(work).toBeDisabled()
-  await expect(card.getByRole('checkbox', { name: 'Show Home on the map' })).not.toBeChecked()
-  await page.waitForTimeout(300)
-  expect(new Set(asked)).toEqual(new Set(['Work']))
-
-  // Kept with the account: the same after a reload.
-  await page.reload()
-  await expect.poll(shown).toEqual([workColour])
-
-  // A note of a space left out, chosen in the sidebar: its space comes back and the note is shown.
-  await (await treeNote(page, 'Shopping')).click()
-  await expect(page.getByTestId('graph-card').getByRole('heading', { name: 'Shopping' })).toBeVisible({ timeout: 15_000 })
-  await expect(card.getByRole('checkbox', { name: 'Show Home on the map' })).toBeChecked()
-  await expect.poll(async () => (await shown()).length).toBe(2)
-
-  // Show all.
-  await card.getByRole('button', { name: 'Show all' }).click()
-  await expect.poll(async () => (await shown()).length).toBe(all)
-  await expect(card.getByRole('button', { name: 'Show all' })).toHaveCount(0)
-  expect(problems).toEqual([])
 })

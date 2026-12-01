@@ -572,7 +572,28 @@
     "emptyMember": "Noch keine Notizen. Schreib die erste.",
     "places": "Orte auf der Karte",
     "placeGroup_one": "{{name}}, eine Notiz",
-    "placeGroup_other": "{{name}}, {{count}} Notizen"
+    "placeGroup_other": "{{name}}, {{count}} Notizen",
+    "atlas": {
+      "chooser": "Bereich",
+      "chooseSpace": "Bereich der Karte wählen",
+      "search": "Auf der Karte suchen",
+      "searchPlaceholder": "Notiz auf der Karte finden",
+      "clear": "Leeren",
+      "cancel": "Abbrechen",
+      "nothingFound": "Keine Notiz gefunden",
+      "legend": {
+        "folders": "Ordner im Bereich",
+        "tags": "Tags im Bereich",
+        "topics": "Themen im Bereich"
+      },
+      "connected": "Verbunden mit",
+      "fit": "Ganzen Bereich zeigen",
+      "keys": "Tasten: [ und ] wechseln den Bereich, 0 zeigt ihn ganz, + und − zoomen, Pfeile verschieben",
+      "hint": "Scrollen zoomt · Ziehen verschiebt · ein Klick auf eine Notiz zeigt sie, ein zweiter öffnet sie",
+      "loading": "Die Karte lädt …",
+      "failed": "Die Karte ließ sich nicht laden.",
+      "retry": "Erneut versuchen"
+    }
   },
   "note": {
     "notFound": "Diese Notiz gibt es nicht.",

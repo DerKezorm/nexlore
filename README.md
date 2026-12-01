@@ -6,10 +6,10 @@ work on the same folder at the same time.
 
 nexlore is one of the nex apps and looks like them: turquoise, dark and light.
 
-![The graph: folders as faint circles behind their notes, one note chosen and its links lit](docs/screenshots/graph.png)
+![The map of one space: its folders as islands, the notes as dots, one note chosen and its neighbours lit](docs/screenshots/graph.png)
 
-*The graph. Folders are bubbles; zoom in and they open to show their notes and the links between them. It is drawn
-with WebGL and stays smooth with 100,000 notes. Folders, tags or topics found in the text, at the switch on top.*
+*The map, one space at a time. Its folders are islands with their notes inside; from afar bands with the number of
+links join them, close up every link is a thin line. Folders, tags or topics found in the text, at the switch on top.*
 
 ## Screenshots
 
@@ -55,10 +55,10 @@ from one space into another that only resolve for people who may read both.*
 - **Links follow a rename.** Rename or move a note or a folder and every link to it is rewritten in the style it was
   written in, also in other spaces. Large renames rewrite their links in small parts, so nobody waits, and a server
   stopped half way carries on at its next start.
-- **The graph**, drawn with WebGL: folders are bubbles that open as you zoom in (semantic zoom), grouped by folder,
-  by tag or by topics worked out from the notes themselves. 100,000 notes stay fluid; the layout is computed on the
-  server and loaded in tiles. It shows every space you may read or only the ones you pick, and every note also
-  shows its local graph.
+- **The map** of one space, always whole in view, chosen at the top: its folders as islands with symbol, name and
+  count, notes as dots sized by their links, bands between the islands from afar and every link close up, names
+  only where they fit. Grouped by folder, by tag or by topics worked out from the notes themselves. A search flies to
+  any note, a click lights its neighbours; every note also shows its local graph.
 - **Canvases** in the open JSON Canvas format (`.canvas`, as Obsidian writes them): lay notes, text, pictures and
   links on a surface without edges, group them and join them with arrows. Notes show on their cards and open beside
   the canvas for editing, text cards are edited in place with the same editor, cards snap to each other while you

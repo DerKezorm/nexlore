@@ -40,7 +40,9 @@ Keys of your own for any command: in the command palette, the keyboard symbol be
 | --- | --- |
 | Arrows | move |
 | `+` and `-` | zoom |
-| `0` | show everything |
-| `Tab` | from bubble to bubble, `Enter` flies in or opens the note |
+| `0` | show the whole space |
+| `[` and `]` | the space before and after |
+| `Escape` | clear the choice |
+| `Tab` | from name to name, `Enter` flies to the folder or chooses the note, a second `Enter` opens it |
 
 The canvas has its keys in its own chapter. On to [[14 The canvas]].

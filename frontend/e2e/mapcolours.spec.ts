@@ -44,6 +44,8 @@ test.afterEach(async ({ page }) => {
 
 test('the map and the dots of the sidebar follow the theme', async ({ page }) => {
   const problems = collectProblems(page)
+  // A space with folders of nexlore's own colours: they are the islands of the map.
+  await page.addInitScript(() => localStorage.setItem('nexlore.map.space', 'Work'))
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   const map = page.locator('canvas[data-colours]')

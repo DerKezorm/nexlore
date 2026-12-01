@@ -6,6 +6,7 @@
  */
 
 import { nameRefused } from '../lib/errors'
+import type { AtlasData } from '../graph/atlas'
 import { readerNow } from '../lib/everyday'
 import type { Appearance } from '../lib/appearance'
 import type { Colours, Weak } from '../lib/themes'
@@ -1352,6 +1353,10 @@ export const graphApi = {
   local: (path: string, depth: number, limit = 150) =>
     api<{ nodes: LocalNode[]; links: [number, number][] }>('/api/graph/local', { query: { path, depth, limit } }),
   topics: (space: string) => api<{ status: string }>('/api/graph/topics', { method: 'POST', query: { space } }),
+  /** Everything the atlas of one space is drawn from (`graph/atlas.ts`). */
+  atlas: (space: string, cloud: Cloud) => api<AtlasData & { working?: boolean }>('/api/graph/atlas', { query: { space, cloud } }),
+  /** Notes of every readable space, the inbox left out: the atlas's chooser. */
+  atlasSpaces: () => api<{ counts: Record<string, number> }>('/api/graph/atlas/spaces'),
 }
 
 // --- Everyday use (M6): tasks, the calendar, daily notes, templates, the options of a space ---------------------

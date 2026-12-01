@@ -1,0 +1,193 @@
+{
+  "about": "Shared numbers of the atlas (nexlore web graph/atlas.ts, nexlore-ios AreaMap.swift and Atlas.swift): both sides must give these. Rules in ATLAS.md. Note keys are p:<path>.",
+  "pack": [
+    { "radii": [10], "around": 10, "circles": [[0, 0]] },
+    {
+      "radii": [10, 20],
+      "around": 30,
+      "circles": [
+        [-20, 0],
+        [10, 0]
+      ]
+    },
+    {
+      "radii": [5, 7, 9],
+      "around": 16.1111,
+      "circles": [
+        [-7.2778, -7.5308],
+        [4.7222, -7.5308],
+        [-3.7778, 6.0246]
+      ]
+    },
+    {
+      "radii": [12, 4, 8, 15, 6, 6, 3],
+      "around": 30.6129,
+      "circles": [
+        [-13.1287, 4.421],
+        [2.8713, 4.421],
+        [2.8713, 16.421],
+        [6.3713, -14.2538],
+        [-9.9113, 22.1312],
+        [-14.6158, -13.5174],
+        [-18.1679, 18.5493]
+      ]
+    },
+    {
+      "radii": [
+        3, 17, 8, 22, 13, 4, 18, 9, 23, 14, 5, 19, 10, 24, 15, 6, 20, 11, 25,
+        16, 7, 21, 12, 3, 17, 8, 22, 13, 4, 18, 9, 23, 14, 5, 19, 10, 24, 15, 6,
+        20
+      ],
+      "around": 120.6849,
+      "circles": [
+        [-8.1341, -9.3992],
+        [11.8659, -9.3992],
+        [-10.7341, 1.2891],
+        [-20.5341, -31.1073],
+        [1.1325, 18.615],
+        [5.4086, -29.3818],
+        [32.128, 19.1393],
+        [17.2049, -34.8451],
+        [-40.7326, 9.1049],
+        [38.2778, -25.6292],
+        [33.1514, -3.8379],
+        [62.0018, -2.6909],
+        [5.4554, -49.7767],
+        [-18.0369, 50.262],
+        [31.8007, -53.8967],
+        [12.9143, 33.521],
+        [8.109, -79.6591],
+        [-18.6775, -64.055],
+        [29.5215, 62.0602],
+        [-58.1595, -25.785],
+        [50.6691, -42.5837],
+        [78.4577, -39.1491],
+        [60.701, 28.2818],
+        [49.7496, -52.5414],
+        [70.9893, 55.3955],
+        [-36.1943, -56.6955],
+        [-65.5098, -63.0673],
+        [-54.2107, 42.4867],
+        [31.1331, -72.8849],
+        [58.8193, -72.8439],
+        [79.5866, 19.0985],
+        [-86.0888, 1.4355],
+        [94.5599, -8.0731],
+        [-16.8893, -79.9547],
+        [-37.2062, -92.7306],
+        [36.4052, -89.6251],
+        [-5.2946, 96.5398],
+        [103.5835, 19.4873],
+        [79.6741, 34.0982],
+        [-87.1539, 44.4223]
+      ]
+    }
+  ],
+  "atlas": {
+    "paths": [
+      "Haus/Technik/Teil 1.md",
+      "Haus/Technik/Teil 2.md",
+      "Haus/Technik/Teil 3.md",
+      "Haus/Technik/Teil 4.md",
+      "Haus/Technik/Teil 5.md",
+      "Haus/Technik/Teil 6.md",
+      "Haus/Technik/Teil 7.md",
+      "Haus/Technik/Teil 8.md",
+      "Haus/Technik/Teil 9.md",
+      "Haus/Technik/Teil 10.md",
+      "Haus/Technik/Teil 11.md",
+      "Haus/Technik/Teil 12.md",
+      "Haus/Technik/Server/Platte 1.md",
+      "Haus/Technik/Server/Platte 2.md",
+      "Haus/Technik/Server/Platte 3.md",
+      "Haus/Technik/Server/Platte 4.md",
+      "Haus/Technik/Server/Platte 5.md",
+      "Haus/Garten/Beet 1.md",
+      "Haus/Garten/Beet 2.md",
+      "Haus/Garten/Beet 3.md",
+      "Haus/Garten/Beet 4.md",
+      "Haus/Garten/Beet 5.md",
+      "Haus/Garten/Beet 6.md",
+      "Haus/Garten/Beet 7.md",
+      "Haus/Garten/Beet 8.md",
+      "Haus/Reisen/Ziel 1.md",
+      "Haus/Reisen/Ziel 2.md",
+      "Haus/Reisen/Ziel 3.md",
+      "Haus/Lose 1.md",
+      "Haus/Lose 2.md",
+      "Haus/Eingang.md"
+    ],
+    "links": [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [0, 12],
+      [0, 17],
+      [1, 17],
+      [2, 18],
+      [3, 19],
+      [12, 25],
+      [13, 26],
+      [17, 25],
+      [28, 0],
+      [29, 17],
+      [5, 6],
+      [6, 7],
+      [20, 21],
+      [0, 30]
+    ],
+    "degrees": [
+      8, 2, 2, 2, 1, 1, 2, 1, 0, 0, 0, 0, 2, 1, 0, 0, 0, 4, 1, 1, 1, 1, 0, 0, 0,
+      2, 1, 0, 1, 1, 1
+    ],
+    "islands": [
+      ["Technik", 17],
+      ["Garten", 8],
+      ["Reisen", 3]
+    ],
+    "bands": [
+      ["Haus/Garten", "Haus/Reisen", 1],
+      ["Haus/Reisen", "Haus/Technik", 2],
+      ["Haus/Garten", "Haus/Technik", 4]
+    ],
+    "hubs": ["Haus/Garten/Beet 1.md", "Haus/Technik/Teil 1.md"],
+    "circles": [
+      ["s:Haus", 0, 0, 127.6054],
+      ["f:Haus/Technik", 22.245, 40.409, 65.4781],
+      ["p:Haus/Technik/Teil 1.md", 55.1366, 41.309, 7.3941],
+      ["p:Haus/Technik/Teil 2.md", 49.7545, 59.6258, 5.6971],
+      ["p:Haus/Technik/Teil 3.md", 49.7545, 22.9922, 5.6971],
+      ["p:Haus/Technik/Teil 4.md", 40.1967, 8.4593, 5.6971],
+      ["p:Haus/Technik/Teil 5.md", 40.1269, 73.5118, 5.2],
+      ["p:Haus/Technik/Teil 6.md", 26.2056, -1.0148, 5.2],
+      ["p:Haus/Technik/Teil 7.md", 26.7994, 83.8987, 5.6971],
+      ["p:Haus/Technik/Teil 8.md", 10.3914, -5.359, 5.2],
+      ["p:Haus/Technik/Teil 9.md", 11.349, 86.6706, 4],
+      ["p:Haus/Technik/Teil 10.md", 64.9458, 26.9446, 4],
+      ["p:Haus/Technik/Teil 11.md", 64.9458, 55.6734, 4],
+      ["p:Haus/Technik/Teil 12.md", 55.306, 74.3084, 4],
+      ["f:Haus/Technik/Server", 6.0754, 41.309, 32.6671],
+      ["p:Haus/Technik/Server/Platte 1.md", 3.4338, 42.7425, 5.6971],
+      ["p:Haus/Technik/Server/Platte 2.md", 20.3309, 42.7425, 5.2],
+      ["p:Haus/Technik/Server/Platte 3.md", 12.3368, 55.6706, 4],
+      ["p:Haus/Technik/Server/Platte 4.md", 12.3368, 29.8144, 4],
+      ["p:Haus/Technik/Server/Platte 5.md", -1.5246, 27.8491, 4],
+      ["f:Haus/Garten", -34.1767, -62.0572, 39.4952],
+      ["p:Haus/Garten/Beet 1.md", -42.7195, -60.0521, 6.4],
+      ["p:Haus/Garten/Beet 2.md", -25.1195, -60.0521, 5.2],
+      ["p:Haus/Garten/Beet 3.md", -32.7604, -45.5408, 5.2],
+      ["p:Haus/Garten/Beet 4.md", -32.7604, -74.5634, 5.2],
+      ["p:Haus/Garten/Beet 5.md", -49.0487, -76.4747, 5.2],
+      ["p:Haus/Garten/Beet 6.md", -47.9248, -44.5001, 4],
+      ["p:Haus/Garten/Beet 7.md", -17.6155, -73.2706, 4],
+      ["p:Haus/Garten/Beet 8.md", -17.6155, -46.8336, 4],
+      ["f:Haus/Reisen", 44.7486, -62.0572, 27.4302],
+      ["p:Haus/Reisen/Ziel 1.md", 36.573, -64.5805, 5.6971],
+      ["p:Haus/Reisen/Ziel 2.md", 53.4701, -64.5805, 5.2],
+      ["p:Haus/Reisen/Ziel 3.md", 45.476, -51.6524, 4],
+      ["p:Haus/Lose 1.md", 12.572, -88.4718, 5.2],
+      ["p:Haus/Lose 2.md", 2.4183, -101.3506, 5.2]
+    ]
+  }
+}
