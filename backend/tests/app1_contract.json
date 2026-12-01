@@ -1,5 +1,6 @@
 {
   "DELETE /api/app/1/device": [],
+  "GET /api/app/1/avatars/{account_id}": [],
   "GET /api/app/1/changes": [
     "cursor",
     "items",
@@ -17,6 +18,10 @@
     "spaces.daily_folder",
     "spaces.daily_format",
     "spaces.daily_template",
+    "spaces.folders",
+    "spaces.folders.color",
+    "spaces.folders.icon",
+    "spaces.folders.path",
     "spaces.hide_attachments",
     "spaces.icon",
     "spaces.id",
@@ -27,6 +32,7 @@
   "GET /api/app/1/files/{file_id}": [],
   "GET /api/app/1/me": [
     "account",
+    "account.avatar",
     "account.id",
     "account.name",
     "account.operator",
@@ -42,6 +48,10 @@
     "spaces.daily_folder",
     "spaces.daily_format",
     "spaces.daily_template",
+    "spaces.folders",
+    "spaces.folders.color",
+    "spaces.folders.icon",
+    "spaces.folders.path",
     "spaces.hide_attachments",
     "spaces.icon",
     "spaces.id",

@@ -77,7 +77,8 @@ def test_every_promised_address_has_an_answer_shape() -> None:
     """Without one there would be nothing to keep, and the imprint would be empty. Only addresses that answer with a
     status or a file go without."""
     without = {key for key, fields in _fields_per_route().items() if not fields}
-    assert without <= {"DELETE /api/app/1/device", "GET /api/app/1/files/{file_id}"}, sorted(without)
+    assert without <= {"DELETE /api/app/1/device", "GET /api/app/1/files/{file_id}",
+                       "GET /api/app/1/avatars/{account_id}"}, sorted(without)
 
 
 def test_the_answer_shape_stays() -> None:

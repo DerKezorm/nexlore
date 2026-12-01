@@ -47,6 +47,7 @@ from ..models import OPERATOR, READ, WRITE, AppOp, DeviceBase, File, GoneFile, S
 from ..models import Account as AccountRow
 from ..services import (
     attachments,
+    avatars,
     cursor,
     devices,
     everyday,
@@ -78,7 +79,8 @@ logger = logging.getLogger("nexlore.app")
 router = APIRouter(prefix="/api/app/1", tags=["app"])
 
 #: What this server offers the app; a word it does not know it skips, a missing one hides its button.
-FEATURES = ["changes", "batch", "files", "wait", "base", "devices"]
+#: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``.
+FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks"]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.
@@ -269,11 +271,22 @@ class MeAccount(BaseModel):
     name: str
     username: str
     operator: bool
+    #: When the own profile picture was set (ISO 8601), "" without one: the stamp of ``GET avatars/{id}?v=`` (1.18.0).
+    avatar: str = ""
 
 
 class MeDevice(BaseModel):
     id: int
     name: str
+
+
+class FolderLook(BaseModel):
+    #: The folder within the space, without the space's name (``Recipes/Baking``).
+    path: str
+    #: ``#rrggbb`` or None. A colour holds for the folder and what lies in it, unless a folder below has one of its own.
+    color: str | None = None
+    #: A symbol's name (``l:<name>`` for one of Lucide) or None; it holds for the folder itself only.
+    icon: str | None = None
 
 
 class SpaceOut(BaseModel):
@@ -295,6 +308,9 @@ class SpaceOut(BaseModel):
     daily_format: str = spaceopts.DEFAULTS["daily_format"]
     daily_template: str = ""
     template_folder: str = spaceopts.DEFAULTS["template_folder"]
+    #: The symbols and colours of its folders as the web shows them in the sidebar and on the map (1.18.0), sorted by
+    #: path; folders without a look of their own are not listed.
+    folders: list[FolderLook] = []
 
 
 class MeOut(BaseModel):
@@ -319,13 +335,16 @@ def _spaces(found: Caller) -> list[SpaceOut]:
     options = {space_id: opts for space_id, (_name, opts) in found.items()}
     out = []
     for space in listed:
-        look = seen.get(space.name, {}).get("", {})
+        looks_here = seen.get(space.name, {})
+        look = looks_here.get("", {})
+        folders = [FolderLook(path=path, color=value.get("color"), icon=value.get("icon"))
+                   for path, value in sorted(looks_here.items()) if path]
         opts = options.get(space.id, spaceopts.DEFAULTS)
         out.append(SpaceOut(
             id=space.id, name=space.name, role=space.role, color=look.get("color"), icon=look.get("icon"),
             hide_attachments=space.hide_attachments, daily_folder=opts["daily_folder"],
             daily_format=opts["daily_format"] or spaceopts.DEFAULTS["daily_format"],
-            daily_template=opts["daily_template"], template_folder=opts["template_folder"],
+            daily_template=opts["daily_template"], template_folder=opts["template_folder"], folders=folders,
         ))
     return out
 
@@ -336,7 +355,8 @@ def me(found: Device) -> MeOut:
     return MeOut(
         version=__version__,
         account=MeAccount(id=account.id, name=account.display_name or account.name, username=account.name,
-                          operator=account.role == OPERATOR),
+                          operator=account.role == OPERATOR,
+                          avatar=account.avatar_at.isoformat() if account.avatar_at else ""),
         device=MeDevice(id=found.device_id, name=found.device_name),
         spaces=_spaces(found),
         features=FEATURES,
@@ -344,6 +364,22 @@ def me(found: Device) -> MeOut:
         pasted_name=attachments.pasted_pattern(),
         uploaded_name=attachments.uploaded_pattern(),
     )
+
+
+@router.get("/avatars/{account_id}", response_model=None, summary="A profile picture, for those who may see it")
+def avatar(account_id: int, found: Device) -> Response:
+    """The browser's picture (``GET /api/avatars/{id}``) for a device (1.18.0): the own one, and those of the people
+    the account shares a space with; the operator sees every one (``avatars.may_see``). Anyone else's, or none, is
+    404. The address carries ``?v=<avatar>``, so a new picture is a new address and the old one may be kept long."""
+    with SessionLocal() as db:
+        if not avatars.may_see(db, found.account, account_id):
+            raise error("not_found", "Not found.", 404)
+        row = db.get(AccountRow, account_id)
+        picture = row.avatar if row is not None else None
+    if not picture:
+        raise error("not_found", "Not found.", 404)
+    return Response(picture, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable",
+                                                               "X-Content-Type-Options": "nosniff"})
 
 
 @router.delete("/device", status_code=204, summary="Disconnect this device")
@@ -957,6 +993,7 @@ for _route in _module.routes:
 
 #: Every address of the promise. A new one is added here; none is ever taken away (``/api/app/2`` instead).
 PROMISED = (
+    "/api/app/1/avatars/{account_id}",
     "/api/app/1/batch",
     "/api/app/1/changes",
     "/api/app/1/device",
