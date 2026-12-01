@@ -4,8 +4,10 @@
   ``may`` answer "may X see / read / edit / manage Y" for the app's own code too.
 - **Sharing** (adding people, changing their level, taking a share back, the guest link) is for the owner and for
   people with ``manage``. Nobody changes the owner, nor its own level; anybody with a share may leave. A thing
-  without an owner (a space) keeps at least one person with ``manage``: the last one is neither lowered, removed nor
-  leaves (``share_last_manager``).
+  without an owner (a space) keeps at least one person with ``manage`` while others are in it: the last one is
+  neither lowered, removed nor leaves (``share_last_manager``). Alone in it, that person leaves only where the app
+  lets such a thing go (``Kind.alone_may_leave``), else ``share_alone`` (since 0.1.1). ``leave_refusal`` says which,
+  the dialog's ``me.may_leave`` and ``me.leave_refused`` carry it to the page and the iPhone apps.
 - **The dialog** is for those who may share. People with a share but without ``manage`` get ``share_not_allowed``:
   they never see who else has the thing (nextime TIME-19 AC-16).
 - **People:** every account of the server except oneself and blocked or deleted ones, with picture and name, never an
@@ -153,6 +155,7 @@ def sharing(store: Store, viewer: Viewer, kind: str, thing_id: ThingId, config: 
     config = config or current()
     thing, found_kind = _managed(store, config, kind, thing_id, viewer)
     owner = store.person(thing.owner) if thing.owner is not None else None
+    refused = leave_refusal(store, thing, found_kind, viewer.id)
     rows = []
     for share in store.shares(kind, thing_id):
         person = _living(store, share.account)
@@ -165,7 +168,8 @@ def sharing(store: Store, viewer: Viewer, kind: str, thing_id: ThingId, config: 
         "default_level": default_for(levels_of(thing, found_kind)),
         "owner": _person_view(owner) if owner is not None else None,
         "people": rows,
-        "me": {"id": viewer.id, "level": level_of(store, kind, thing_id, viewer.id), "operator": viewer.operator},
+        "me": {"id": viewer.id, "level": level_of(store, kind, thing_id, viewer.id), "operator": viewer.operator,
+               "may_leave": refused is None, "leave_refused": refused},
         "guest": guest.view(store, config, thing, found_kind),
     }
 
@@ -231,12 +235,55 @@ def unshare(store: Store, viewer: Viewer, kind: str, thing_id: ThingId, account:
     return True
 
 
+_STAYS = {
+    "share_owner": "The owner keeps every right.",
+    "share_last_manager": "Somebody has to keep managing this.",
+    "share_alone": "You are the only one in it and cannot leave it.",
+}
+
+
+def leave_refusal(store: Store, thing: Thing, kind: Kind, account: AccountId) -> str | None:
+    """Why the account may not leave the thing, as the code a refusal carries; None when it may (since 0.1.1).
+
+    - ``share_owner``: the owner of a thing never leaves it.
+    - ``share_last_manager``: in a thing without an owner, the last person with ``manage`` stays while anybody else is
+      in it (blocked people too: they still hold it); somebody else gets ``manage`` first.
+    - ``share_alone``: the only person in a thing without an owner stays, unless the app lets such a thing go
+      (``Kind.alone_may_leave``) and it is one that can be shared at all (nextasks' "Private" cannot: nobody leaves it).
+    """
+    if thing.owner is not None:
+        return "share_owner" if _same(thing.owner, account) else None
+    shares = store.shares(thing.kind, thing.id)
+    mine = next((share for share in shares if _same(share.account, account)), None)
+    if mine is None or mine.level != MANAGE:
+        return None
+    managers = [share.account for share in shares if share.level == MANAGE and not _same(share.account, account)
+                and _living(store, share.account) is not None]
+    if managers:
+        return None
+    if any(not _same(share.account, account) for share in shares):
+        return "share_last_manager"
+    return None if kind.alone_may_leave and levels_of(thing, kind) else "share_alone"
+
+
 def leave(store: Store, viewer: Viewer, kind: str, thing_id: ThingId, config: AppConfig | None = None) -> bool:
-    """The person leaves a thing shared with it; for the owner nothing to leave (``share_owner``)."""
+    """The person leaves a thing shared with it; refused as ``leave_refusal`` says (the owner, the last manager while
+    others are in it, the only person where the app keeps the thing). A thing in the trash is left without these
+    rules by whoever still holds a share on it (since 0.1.1)."""
     config = config or current()
-    thing, _, level = _found(store, config, kind, thing_id, viewer)
-    if level == OWNER:
-        raise ShareError("share_owner", "The owner keeps every right.")
-    _keep_a_manager(store, thing, viewer.id)
+    found_kind = _kind(config, kind)
+    if store.thing(kind, thing_id) is None:
+        # In the trash (``Store.thing`` gives None): whoever still holds a share on it may end it, so that it leaves
+        # that person's lists (nexnotes: a note its owner put in the trash). Nothing else of it is told; who holds no
+        # share learns nothing (``share_not_found``). An app whose ``shares`` lists none for such a thing keeps it so.
+        held = next((share for share in store.shares(kind, thing_id) if _same(share.account, viewer.id)), None)
+        if held is None:
+            raise ShareError("share_not_found", "Not found.")
+        store.remove_share(kind, thing_id, viewer.id, Change(by=viewer.id, before=held.level, left=True))
+        return True
+    thing, found_kind, level = _found(store, config, kind, thing_id, viewer)
+    refused = leave_refusal(store, thing, found_kind, viewer.id)
+    if refused is not None:
+        raise ShareError(refused, _STAYS[refused])
     store.remove_share(kind, thing.id, viewer.id, Change(by=viewer.id, before=level, left=True))
     return True

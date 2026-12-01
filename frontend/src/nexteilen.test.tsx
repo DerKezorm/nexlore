@@ -1,9 +1,10 @@
-// Vorlage nexteilen 0.1.0
+// Vorlage nexteilen 0.1.1
 // @vitest-environment jsdom
 /**
  * The dialog "Share" in the app (plan "Teilen – Modul"): every account of the server as a picture with its name, the
  * search narrows them and finds one by its address, who has access is grey with a tick, a tap shares with the chosen
- * level, "Has access" with the owner on top, changing and removing, the hint about inviting (the link only for an
+ * level, "Has access" with the owner on top, changing and removing, one's own row that only reads and leaves after
+ * asking (a thing without an owner too, the last manager staying), the hint about inviting (the link only for an
  * operator), the guest link, and an answer of another form that breaks nothing. Copied once by
  * bauplaene/teilen/tools/sync.py to `frontend/src/nexteilen.test.tsx`; then the app's file. Fill in the places marked
  * APP.
@@ -43,7 +44,7 @@ function fresh(): Sharing {
     default_level: 'read',
     owner: OLGA,
     people: [{ person: FINN, level: 'edit', since: '2026-12-01T20:00:00+00:00' }],
-    me: { id: 1, level: 'owner', operator: true },
+    me: { id: 1, level: 'owner', operator: true, may_leave: false, leave_refused: 'share_owner' },
     guest: { offered: true, allowed: true, link: null },
   }
 }
@@ -77,6 +78,7 @@ const request: ShareRequest = async <T,>(path: string, init?: { method?: string;
 }
 
 let closed: number
+let left: number
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 5; turn += 1) {
@@ -90,7 +92,7 @@ async function open(): Promise<void> {
   await act(async () => {
     root.render(
       <NexuiLanguage language="de">
-        <ShareDialog kind={KIND} id={7} name="Familie" request={request} base={BASE} accountsHref={ACCOUNTS} onClose={() => (closed += 1)} />
+        <ShareDialog kind={KIND} id={7} name="Familie" request={request} base={BASE} accountsHref={ACCOUNTS} onClose={() => (closed += 1)} onLeave={() => (left += 1)} />
       </NexuiLanguage>,
     )
   })
@@ -126,6 +128,7 @@ beforeEach(() => {
   raw = null
   refuse = null
   closed = 0
+  left = 0
   box = document.createElement('div')
   document.body.appendChild(box)
   root = createRoot(box)
@@ -195,13 +198,71 @@ describe('nexteilen ShareDialog', () => {
     expect(byTest('share-only-you')).not.toBeNull()
   })
 
+  it('shows the own row of somebody who manages only to read, and leaves after asking', async () => {
+    // A thing without an owner (a space): whoever asks is among the people.
+    state = {
+      ...fresh(),
+      owner: null,
+      levels: ['edit', 'manage'],
+      default_level: 'edit',
+      people: [
+        { person: OLGA, level: 'manage', since: null },
+        { person: FINN, level: 'manage', since: null },
+      ],
+      me: { id: 1, level: 'manage', operator: true, may_leave: true, leave_refused: null },
+    }
+    await open()
+    expect(byTest('share-owner')).toBeNull()
+    const me = byTest('share-me')!
+    expect(me.textContent).toContain('Olga Owner')
+    expect(me.textContent).toContain('Du')
+    expect(me.textContent).toContain('Verwalten')
+    expect(me.querySelector('select')).toBeNull()
+    expect(me.querySelector('[data-testid="share-remove"]')).toBeNull()
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Finn Friend')
+    expect(tile('Finn')?.dataset.state).toBe('has')
+    await click(byTest('share-leave'))
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    const ask = byTest('share-leave-ask')!
+    expect(ask.textContent).toContain('„Familie“ verlassen?')
+    await click([...ask.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.includes('Verlassen')))
+    expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual([`${BASE}/${KIND}/7/people/1`])
+    expect(left).toBe(1)
+    expect(closed).toBe(1)
+  })
+
+  it('says why the last manager stays, and the owner has nothing to leave', async () => {
+    state = {
+      ...fresh(),
+      owner: null,
+      levels: ['edit', 'manage'],
+      default_level: 'edit',
+      people: [
+        { person: OLGA, level: 'manage', since: null },
+        { person: FINN, level: 'edit', since: null },
+      ],
+      me: { id: 1, level: 'manage', operator: true, may_leave: false, leave_refused: 'share_last_manager' },
+    }
+    await open()
+    expect(byTest('share-leave')).toBeNull()
+    expect(byTest('share-me')?.textContent).toContain('Gib erst jemand anderem „Verwalten“')
+    act(() => root.unmount())
+    root = createRoot(box)
+    state = fresh()
+    await open()
+    expect(byTest('share-me')).toBeNull()
+    expect(byTest('share-leave')).toBeNull()
+    expect(byTest('share-owner')?.textContent).toContain('Du')
+  })
+
   it('tells who invites new people, with the link only for an operator', async () => {
     await open()
     expect(byTest('share-invite')?.textContent).toContain('Einstellungen › Server › Konten')
     expect(byTest('share-invite-link')?.getAttribute('href')).toBe(ACCOUNTS)
     act(() => root.unmount())
     root = createRoot(box)
-    state = { ...fresh(), me: { id: 5, level: 'manage', operator: false } }
+    state = { ...fresh(), me: { id: 5, level: 'manage', operator: false, may_leave: true, leave_refused: null } }
     await open()
     expect(byTest('share-invite')).not.toBeNull()
     expect(byTest('share-invite-link')).toBeNull()

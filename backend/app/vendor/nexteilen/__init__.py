@@ -8,7 +8,8 @@ Vendored unchanged into ``backend/app/vendor/nexteilen/``; a test in the app com
 - ``model``: ``Person``, ``Thing``, ``Share``, ``GuestLink``, ``Viewer``, ``Change`` and the ``Store`` the app
   implements over its own tables;
 - ``config``: the app's name and its kinds of things (``Kind``) with their levels and guest links;
-- ``rules``: who may do what (``level_of``, ``may``), the people of the server, the dialog, sharing and leaving;
+- ``rules``: who may do what (``level_of``, ``may``, ``leave_refusal``), the people of the server, the dialog, sharing
+  and leaving;
 - ``guest``: the read link for guests without an account;
 - ``notice``: the mail "Alex shared … with you" through ``post``;
 - ``api``: the routes (needs FastAPI; ``from app.vendor.nexteilen import api``).
@@ -21,9 +22,9 @@ from .config import AppConfig, Kind, configure, current
 from .errors import CODES, ShareError
 from .levels import BUSY, EDIT, LEVELS, MANAGE, NEEDS, OWNER, READ, SEE, allows
 from .model import Change, GuestLink, Person, Share, Store, Thing, Viewer
-from .rules import leave, level_of, may, people, share, sharing, unshare
+from .rules import leave, leave_refusal, level_of, may, people, share, sharing, unshare
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "BUSY",
@@ -51,6 +52,7 @@ __all__ = [
     "current",
     "guest",
     "leave",
+    "leave_refusal",
     "level_of",
     "levels",
     "may",

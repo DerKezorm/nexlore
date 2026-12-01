@@ -5,12 +5,9 @@ The contract tests in ``backend/tests/nexteilen/`` run the module inside nexlore
 ``GET /api/spaces`` as what a person sees. The database and the vault are the ones of the test session
 (``tests/conftest.py`` empties both before every test).
 
-A space has **no owner**: the contract's "owner" is the account that made the space and manages it alone. Six cases
-of the contract are written for a thing with an owner (the owner on top of the dialog and never in "Has access",
-``share_owner`` for sharing with it or for it leaving, ``level_of`` "owner"); for a space the module answers by its
-rules for things without an owner, and ``tests/conftest.py`` (``TEILEN_OWNER_ONLY``) lets those four run as expected failures (``xfail`` with
-``strict``), while
-``tests/test_teilen.py`` checks what a space answers there instead.
+A space has **no owner** (``has_owner`` False): the contract's "owner" is the account that made the space and manages
+it alone, and the contract proves the form of a thing without an owner (since teilen 0.1.1; until then six of its
+cases were strict xfail here). ``tests/test_teilen.py`` keeps what goes beyond the contract for a space.
 """
 
 from __future__ import annotations
@@ -33,6 +30,8 @@ class Adapter(StandardAdapter):
     prefix = "/api/sharing"
     app_prefix: str | None = "/api/app/1/sharing"
     hello: str | None = "/api/app/1/hello"
+    # A space belongs to its members: "owner" made it and manages it alone.
+    has_owner = False
 
     def start(self) -> None:
         from app.db import SessionLocal

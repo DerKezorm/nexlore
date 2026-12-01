@@ -4,7 +4,8 @@ Copied unchanged into every app (``backend/tests/nexteilen/``). The app's adapte
 (``backend/tests/nexteilen_adapter.py``) derives from ``StandardAdapter`` and fills in what is marked there.
 
 Roles: ``owner`` owns the things the tests share (an operator or a member, as the app likes), ``friend`` and ``other``
-are two more accounts of the server, ``anonymous`` is nobody signed in."""
+are two more accounts of the server, ``anonymous`` is nobody signed in. Where the thing has no owner (``has_owner``
+false: a space), ``owner`` is the account that made it and its only person with ``manage``."""
 
 from __future__ import annotations
 
@@ -23,6 +24,10 @@ class StandardAdapter:
     app_prefix: str | None = "/api/app/1/sharing"
     #: The app's start question of the iPhone apps (``hello.features`` names ``shares``); None without app ways.
     hello: str | None = "/api/app/1/hello"
+    #: Whether the thing of ``thing()`` has an owner (since 0.1.1). False for a thing that belongs to its members (a
+    #: space in nexlore, nextasks, nexcanvas; a shared vault in nexpaper): ``owner`` made it and manages it, the
+    #: contract then proves the form of such a thing (no owner in the answer, the own row, the last manager).
+    has_owner: bool = True
 
     def start(self) -> None:
         raise NotImplementedError
@@ -46,7 +51,8 @@ class StandardAdapter:
         raise NotImplementedError
 
     def thing(self) -> tuple[str, Any]:
-        """``(kind, id)`` of a new thing of the owner that can be shared with more than one level."""
+        """``(kind, id)`` of a new thing of the owner that can be shared with more than one level; without an owner
+        (``has_owner`` false) one that ``owner`` made, with ``owner`` as its only person, at ``manage``."""
         raise NotImplementedError
 
     def guest_thing(self) -> tuple[str, Any] | None:

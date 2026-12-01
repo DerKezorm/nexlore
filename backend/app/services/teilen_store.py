@@ -1,8 +1,10 @@
 """The shared module teilen (``vendor/nexteilen``, 1.20.0) over nexlore's own tables: a space is the thing,
 ``memberships`` holds who has it at which right, the accounts are the people.
 
-A space has **no owner** (``Thing.owner`` None): its managers share it, and the last of them stays (the module refuses
-to lower, remove or let go the last one, ``share_last_manager``). The rights are the module's names ``read``, ``edit``,
+A space has **no owner** (``Thing.owner`` None): its managers share it, and the last of them stays while anybody else
+is in it (the module refuses to lower, remove or let go the last one, ``share_last_manager``). The only person in a
+space may leave it (``Kind.alone_may_leave``, since teilen 0.1.1), as until 1.19.0: without members it is the
+operator's again (below). The rights are the module's names ``read``, ``edit``,
 ``manage``; ``edit`` was ``write`` until 1.19.0 (``db.rename_rights`` turns the rows of before).
 
 A space **without members** belongs to the operator (``rights.role_in``): it came from the disk. Here every operator
@@ -50,6 +52,8 @@ def configure() -> None:
             KIND,
             levels=LEVELS,
             guest=False,
+            # Alone in a space, one may leave it: it falls to the operator, as until 1.19.0 (``rights.role_in``).
+            alone_may_leave=True,
             phrase={"de": "den Bereich „{name}“", "en": "the space “{name}”", "fr": "l’espace « {name} »"},
         ),),
     ))
@@ -110,7 +114,9 @@ class TeilenStore:
         ).order_by(Account.id)))
 
     def shares(self, kind: str, thing_id: Any) -> list[nexteilen.Share]:
-        if kind != KIND:
+        if kind != KIND or self.space(thing_id) is None:
+            # A deleted space keeps its members for its way back: none of them leaves it on the module's way for
+            # things in the trash (teilen 0.1.1), and no operator counts as its manager.
             return []
         rows = self._members(int(thing_id))
         if not rows:

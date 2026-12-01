@@ -6,7 +6,9 @@
  *   tap; the search narrows the row (a word at the start of a word of the name), an address asks the server for the
  *   one account with exactly it (the answer never names an address). Whoever has access already is grey with a tick;
  * - "Access" (`Segment`, only when the thing offers more than one level): the level a tapped person gets;
- * - "Has access": the owner on top, then each person with picture, name, its level (to change) and "Remove";
+ * - "Has access": the owner on top, then each person with picture, name, its level (to change) and "Remove"; the
+ *   asking person's own row only reads ("You", its level) and offers "Leave" where the server says it may (since 0.1.1:
+ *   in a thing without an owner the asking person is among the people; the last manager stays, see `me.leave_refused`);
  * - the hint that the operator invites new people under Settings › Server › Accounts, for an operator with the link;
  * - where the app switches it on: "Link for guests" (create, copy, last day, revoke, new address);
  * - "Done".
@@ -70,6 +72,9 @@ export type ShareDialogProps = {
   onClose: () => void
   /** After every change the server took (the app refreshes its list). */
   onChange?: (sharing: Sharing) => void
+  /** After the asking person left the thing through "Leave" (the app takes it out of its lists, goes elsewhere); the
+   * dialog closes itself right after (since 0.1.1). */
+  onLeave?: () => void
   testId?: string
 }
 
@@ -110,7 +115,7 @@ function PersonTile({ person, has, onPick, texts, busy }: { person: SharePerson;
   )
 }
 
-export function ShareDialog({ kind, id, name, request, base = '/api/sharing', accountsHref = '/settings/accounts', language, onClose, onChange, testId = 'share-dialog' }: ShareDialogProps) {
+export function ShareDialog({ kind, id, name, request, base = '/api/sharing', accountsHref = '/settings/accounts', language, onClose, onChange, onLeave, testId = 'share-dialog' }: ShareDialogProps) {
   const texts = useShareTexts(language)
   const kit = useNexuiTexts()
   const api = useMemo(() => makeShareApi(request, base), [request, base])
@@ -124,6 +129,7 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
   const [busy, setBusy] = useState(false)
   const [untilDay, setUntilDay] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const running = useRef(false)
 
   const said = useCallback((error: unknown) => {
@@ -187,6 +193,27 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
     }
   }
 
+  // Leaving ends the access: no answer of the dialog any more, the app takes the thing away and the dialog closes.
+  const leave = async (me: number | string) => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    setProblem('')
+    try {
+      await api.leave(kind, id, me)
+      setLeaving(false)
+      onLeave?.()
+      onClose()
+    } catch (error) {
+      setLeaving(false)
+      setProblem(said(error))
+      api.sharing(kind, id).then(setSharing, () => undefined)
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
   const title = fillShare(texts.title, { name: sharing?.thing.name ?? name })
   const chosen: ShareLevel | null = sharing ? (level && sharing.levels.includes(level) ? level : sharing.default_level) : null
   const access = new Set((sharing?.people ?? []).map((row) => String(row.person.id)))
@@ -195,6 +222,10 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
   const found = address && asked?.address === address ? asked.people : null
   const row = found ?? filterPeople(people, search)
   const levelWords = texts.levels as Record<ShareLevel, string>
+  const isMe = (person: SharePerson) => sharing !== null && String(person.id) === String(sharing.me.id)
+  const others = (sharing?.people ?? []).filter((share) => !isMe(share.person))
+  const mine = sharing?.people.find((share) => isMe(share.person)) ?? null
+  const stays = sharing?.me.leave_refused === 'share_last_manager' ? texts.staysLastManager : sharing?.me.leave_refused === 'share_alone' ? texts.staysAlone : undefined
 
   return (
     <Dialog title={title} onClose={onClose} closeLabel={kit.close} testId={testId}>
@@ -250,11 +281,39 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
                   <Row
                     lead={<Avatar src={sharing.owner.picture} letter={sharing.owner.letter} hue={sharing.owner.hue} color={sharing.owner.color} />}
                     name={sharing.owner.name}
-                    badge={<Badge tone="accent">{texts.owner}</Badge>}
+                    badge={
+                      <>
+                        <Badge tone="accent">{texts.owner}</Badge>
+                        {isMe(sharing.owner) && <Badge tone="off">{texts.you}</Badge>}
+                      </>
+                    }
                     testId="share-owner"
                   />
                 )}
-                {sharing.people.map((share) => (
+                {mine && (
+                  // One's own row only reads: nobody changes its own level or removes itself here (share_self); it
+                  // leaves where the server says it may, else the row says why it stays.
+                  <Row
+                    lead={<Avatar src={mine.person.picture} letter={mine.person.letter} hue={mine.person.hue} color={mine.person.color} />}
+                    name={mine.person.name}
+                    badge={
+                      <>
+                        <Badge tone="accent">{texts.you}</Badge>
+                        <Badge tone="off">{levelWords[mine.level]}</Badge>
+                      </>
+                    }
+                    action={
+                      sharing.me.may_leave ? (
+                        <Button kind="secondary" size="sm" icon="LogOut" disabled={busy} onClick={() => setLeaving(true)} testId="share-leave">
+                          {texts.leave}
+                        </Button>
+                      ) : undefined
+                    }
+                    note={sharing.me.may_leave ? undefined : stays}
+                    testId="share-me"
+                  />
+                )}
+                {others.map((share) => (
                   <Row
                     key={String(share.person.id)}
                     lead={<Avatar src={share.person.picture} letter={share.person.letter} hue={share.person.hue} color={share.person.color} />}
@@ -284,7 +343,7 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
                   />
                 ))}
               </Rows>
-              {sharing.people.length === 0 && (
+              {others.length === 0 && (
                 <p className="m-0 text-sm leading-5 text-[var(--nexui-text-muted)]" data-testid="share-only-you">
                   {texts.onlyYou}
                 </p>
@@ -397,6 +456,19 @@ export function ShareDialog({ kind, id, name, request, base = '/api/sharing', ac
             void act(() => api.revokeLink(kind, id))
           }}
           testId="share-guest-revoke-ask"
+        />
+      )}
+      {leaving && sharing && (
+        <ConfirmDialog
+          title={fillShare(texts.leaveAsk, { name: sharing.thing.name })}
+          text={others.length === 0 ? texts.leaveTextAlone : texts.leaveText}
+          confirm={{ label: texts.leave, kind: 'danger', icon: 'LogOut' }}
+          cancel={texts.cancel}
+          closeLabel={kit.close}
+          busy={busy}
+          onCancel={() => setLeaving(false)}
+          onConfirm={() => void leave(sharing.me.id)}
+          testId="share-leave-ask"
         />
       )}
     </Dialog>

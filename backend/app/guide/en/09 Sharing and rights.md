@@ -12,7 +12,7 @@ Right-click a space, then **Share …** (or **Settings › Spaces › Share**). 
 | Edit | also make, change, move and delete |
 | Manage | also share, give rights, make public pages and rename the space |
 
-A space belongs to nobody alone but to those who manage it. The last manager stays; whoever wants to go makes somebody else a manager first. Nobody changes their own right.
+A space belongs to nobody alone but to those who manage it. The last manager stays while anybody else is in it; whoever wants to go makes somebody else a manager first. Whoever is alone in a space can leave it, and it is the operator's again. Nobody changes their own right.
 
 What someone may not read, nexlore gives away nowhere: not on the map, not in the search, not in the backlinks.
 

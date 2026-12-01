@@ -14,4 +14,4 @@ export {
   readSharing,
   useShareTexts,
 } from './teilen'
-export type { GuestLinkView, ShareApi, ShareLevel, SharePerson, ShareRequest, ShareRow, ShareTexts, Sharing } from './teilen'
+export type { GuestLinkView, ShareApi, ShareLevel, ShareMe, SharePerson, ShareRequest, ShareRow, ShareTexts, Sharing } from './teilen'

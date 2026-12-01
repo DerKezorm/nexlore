@@ -27,14 +27,19 @@ export type GuestLinkView = {
   holds: boolean
 }
 
-/** `GET <base>/<kind>/<id>`: the dialog. */
+/** Who asks: its id, `owner` or its level, whether it is an operator, and whether it may leave the thing (since 0.1.1;
+ * `leave_refused` the code that keeps it: `share_owner`, `share_last_manager`, `share_alone`). */
+export type ShareMe = { id: number | string; level: string | null; operator: boolean; may_leave: boolean; leave_refused: string | null }
+
+/** `GET <base>/<kind>/<id>`: the dialog. `owner` null: a thing without an owner (a space), then the people include
+ * whoever asks. */
 export type Sharing = {
   thing: { kind: string; id: number | string; name: string }
   levels: ShareLevel[]
   default_level: ShareLevel
   owner: SharePerson | null
   people: ShareRow[]
-  me: { id: number | string; level: string | null; operator: boolean }
+  me: ShareMe
   guest: { offered: boolean; allowed: boolean; link: GuestLinkView | null }
 }
 
@@ -89,7 +94,14 @@ export function readSharing(value: unknown): Sharing | null {
     default_level: isLevel(value.default_level) && levels.includes(value.default_level) ? value.default_level : levels.includes('read') ? 'read' : levels[0]!,
     owner: readPerson(value.owner),
     people,
-    me: { id: isId(me.id) ? me.id : '', level: typeof me.level === 'string' ? me.level : null, operator: me.operator === true },
+    me: {
+      id: isId(me.id) ? me.id : '',
+      level: typeof me.level === 'string' ? me.level : null,
+      operator: me.operator === true,
+      // A server of 0.1.0 does not say: then the dialog offers no "Leave".
+      may_leave: me.may_leave === true,
+      leave_refused: typeof me.leave_refused === 'string' ? me.leave_refused : null,
+    },
     guest: {
       offered: guest.offered === true,
       allowed: guest.allowed === true,

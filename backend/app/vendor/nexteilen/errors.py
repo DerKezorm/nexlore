@@ -20,6 +20,9 @@ CODES = {
     "share_owner": 422,
     # A thing without an owner (a space) keeps at least one person with ``manage``.
     "share_last_manager": 409,
+    # The only person in a thing without an owner leaves it, where the app keeps such things (``Kind.alone_may_leave``
+    # off; since 0.1.1).
+    "share_alone": 409,
     # No account by this id or address (or a blocked or deleted one).
     "share_person_not_found": 404,
     # An address that is no address.

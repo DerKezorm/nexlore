@@ -1,6 +1,7 @@
-"""Sharing a space through the shared module teilen (1.20.0): what a space answers where the module's contract is
-written for a thing with an owner (``tests/nexteilen``), the operator's space from the disk, the mail and the webhook,
-the right ``write`` of before as ``edit``, and the ways of before that nexlore-ios and programs read.
+"""Sharing a space through the shared module teilen (1.20.0): what goes beyond the module's contract for a thing without
+an owner (``tests/nexteilen``, since teilen 0.1.1), the operator's space from the disk, leaving alone (the space falls
+to the operator, as until 1.19.0), a deleted space, the mail and the webhook, the right ``write`` of before as
+``edit``, and the ways of before that nexlore-ios and programs read.
 
 The world: ``anna`` made ``Garden`` and manages it alone; ``bob`` and ``carl`` are members of the server; the operator
 ``tester`` has the space ``Disk`` from the disk (no members).
@@ -85,18 +86,54 @@ def test_sharing_a_space_gives_it_at_once_with_a_notice_and_the_mail_where_it_is
     assert (notice["kind"], notice["space"], notice["role"]) == ("shared", "Garden", "edit")
 
 
-def test_the_last_manager_stays_and_nobody_changes_the_own_right(world: dict[str, TestClient]) -> None:
+def test_the_last_manager_stays_while_others_are_in_and_nobody_changes_the_own_right(
+    world: dict[str, TestClient],
+) -> None:
     garden, anna = _id("Garden"), world["anna"]
-    alone = anna.delete(f"{BASE}/space/{garden}/people/{_id('anna')}")
-    assert (alone.status_code, alone.json()["detail"]["code"]) == (409, "share_last_manager")
     own = anna.put(f"{BASE}/space/{garden}/people/{_id('anna')}", json={"level": "read"})
     assert (own.status_code, own.json()["detail"]["code"]) == (422, "share_self")
+    anna.put(f"{BASE}/space/{garden}/people/{_id('carl')}", json={"level": "edit"})
+    stays = anna.delete(f"{BASE}/space/{garden}/people/{_id('anna')}")
+    assert (stays.status_code, stays.json()["detail"]["code"]) == (409, "share_last_manager")
+    assert anna.get(f"{BASE}/space/{garden}").json()["me"]["leave_refused"] == "share_last_manager"
     anna.put(f"{BASE}/space/{garden}/people/{_id('bob')}", json={"level": "manage"})
-    # Two managers: one may go; then the other is the last.
+    # Two managers: one may go; then the other is the last while carl is in it.
     assert anna.delete(f"{BASE}/space/{garden}/people/{_id('anna')}").status_code == 204
     last = world["bob"].delete(f"{BASE}/space/{garden}/people/{_id('bob')}")
     assert last.json()["detail"]["code"] == "share_last_manager"
     assert "Garden" not in [row["name"] for row in anna.get("/api/spaces").json()]
+
+
+def test_the_only_person_leaves_a_space_and_it_falls_to_the_operator(world: dict[str, TestClient]) -> None:
+    """L3: until 1.19.0 the only member could leave a space; without members it is the operator's. teilen 0.1.1 lets
+    it again (``alone_may_leave``)."""
+    garden, anna, operator = _id("Garden"), world["anna"], world["operator"]
+    me = anna.get(f"{BASE}/space/{garden}").json()["me"]
+    assert (me["may_leave"], me["leave_refused"]) == (True, None)
+    assert anna.delete(f"{BASE}/space/{garden}/people/{_id('anna')}").status_code == 204
+    assert "Garden" not in [row["name"] for row in anna.get("/api/spaces").json()]
+    assert anna.get(f"{BASE}/space/{garden}").json()["detail"]["code"] == "share_not_found"
+    with SessionLocal() as db:
+        assert db.query(Membership).filter_by(space_id=garden).count() == 0
+    # Without members the space is the operator's, who shares it from here as from the disk.
+    assert "Garden" in [row["name"] for row in operator.get("/api/spaces").json()]
+    answer = operator.get(f"{BASE}/space/{garden}").json()
+    assert answer["me"]["level"] == "manage" and _ids(answer) == {_id("tester"): "manage"}
+    # The operator's own "leave" of a space without members changes nothing: it stays the operator's.
+    assert operator.delete(f"{BASE}/space/{garden}/people/{_id('tester')}").status_code == 204
+    assert "Garden" in [row["name"] for row in operator.get("/api/spaces").json()]
+
+
+def test_a_deleted_space_keeps_its_members_for_the_way_back(world: dict[str, TestClient]) -> None:
+    garden, anna, bob = _id("Garden"), world["anna"], world["bob"]
+    anna.put(f"{BASE}/space/{garden}/people/{_id('bob')}", json={"level": "read"})
+    assert anna.delete("/api/files", params={"path": "Garden"}).status_code == 200
+    # Nobody leaves it on the module's way for things in the trash, and nobody learns it is there.
+    gone = bob.delete(f"{BASE}/space/{garden}/people/{_id('bob')}")
+    assert (gone.status_code, gone.json()["detail"]["code"]) == (404, "share_not_found")
+    assert world["operator"].delete(f"{BASE}/space/{garden}/people/{_id('tester')}").status_code == 404
+    with SessionLocal() as db:
+        assert {row.account_id for row in db.query(Membership).filter_by(space_id=garden)} == {_id("anna"), _id("bob")}
 
 
 def test_the_checks_of_the_module_agree_with_the_rights_of_nexlore(world: dict[str, TestClient]) -> None:

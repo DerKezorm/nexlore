@@ -1,6 +1,12 @@
 """The contract of sharing, the same in every app (plan "Teilen – Modul"): the people of the server without addresses,
 the dialog for who may share, sharing, changing, taking back and leaving with the app's own view following, the mail
-of a new share, the guest link, and the same routes for the iPhone apps. Copied unchanged into every app."""
+of a new share, the guest link, and the same routes for the iPhone apps. Copied unchanged into every app.
+
+A thing with an owner and one without (a space, T3; the adapter's ``has_owner``) answer in two forms: with an owner,
+the owner stands apart (``owner``, ``me.level`` ``owner``, never leaves, nobody shares with it); without one, the
+account that made it manages it and stands among the people, the last manager stays while others are in it, and the
+only person leaves where the app lets such a thing go (``Kind.alone_may_leave``). Every test proves the form the app
+has (since 0.1.1)."""
 
 from __future__ import annotations
 
@@ -25,6 +31,26 @@ def _put(app: Any, client: Any, kind: str, thing_id: Any, role: str, level: str)
 
 def _ids(answer: dict[str, Any]) -> list[str]:
     return [str(row["person"]["id"]) for row in answer["people"]]
+
+
+def _others(app: Any, answer: dict[str, Any]) -> list[str]:
+    """Who has access besides the role "owner" (without an owner, the account that made the thing is among the
+    people)."""
+    return [found for found in _ids(answer) if found != str(app.account_id("owner"))]
+
+
+def _row(app: Any, answer: dict[str, Any], role: str) -> dict[str, Any]:
+    return next(row for row in answer["people"] if str(row["person"]["id"]) == str(app.account_id(role)))
+
+
+def _alone_may_leave(app: Any, kind: str) -> bool:
+    found = package(app).current().kind(kind)
+    assert found is not None, kind
+    return bool(found.alone_may_leave)
+
+
+def _leave(app: Any, client: Any, role: str, kind: str, thing_id: Any) -> Any:
+    return client.delete(path(app.prefix, kind, thing_id, f"/people/{app.account_id(role)}"))
 
 
 # --- People ---------------------------------------------------------------------------------------------------------
@@ -72,6 +98,16 @@ def test_nobody_signed_in_gets_nothing(app: Any, anonymous: Any) -> None:
 # --- The dialog ----------------------------------------------------------------------------------------------------
 
 
+def test_the_adapter_says_rightly_whether_the_thing_has_an_owner(app: Any) -> None:
+    kind, thing_id = app.thing()
+    with app.store() as own:
+        thing = own.thing(kind, thing_id)
+    assert thing is not None
+    assert (thing.owner is not None) is bool(app.has_owner), "has_owner of the adapter and Thing.owner differ"
+    if app.has_owner:
+        assert str(thing.owner) == str(app.account_id("owner"))
+
+
 def test_the_owner_sees_the_dialog_with_levels_of_the_module_and_itself_on_top(app: Any, owner: Any) -> None:
     kind, thing_id = app.thing()
     answer = _sharing(app, owner, kind, thing_id)
@@ -79,8 +115,20 @@ def test_the_owner_sees_the_dialog_with_levels_of_the_module_and_itself_on_top(a
     assert len(answer["levels"]) >= 2 and set(answer["levels"]) <= set(LEVELS)
     assert answer["levels"] == sorted(answer["levels"], key=LEVELS.index)
     assert answer["default_level"] in answer["levels"]
-    assert str(answer["owner"]["id"]) == str(app.account_id("owner"))
-    assert answer["people"] == [] and answer["me"]["level"] == "owner"
+    me = str(app.account_id("owner"))
+    assert str(answer["me"]["id"]) == me
+    if app.has_owner:
+        assert str(answer["owner"]["id"]) == me
+        assert answer["people"] == [] and answer["me"]["level"] == "owner"
+        assert answer["me"]["may_leave"] is False and answer["me"]["leave_refused"] == "share_owner"
+    else:
+        # Without an owner: who made it manages it, alone among the people; the others' rows come below.
+        assert "manage" in answer["levels"]
+        assert answer["owner"] is None and answer["me"]["level"] == "manage"
+        assert [(str(row["person"]["id"]), row["level"]) for row in answer["people"]] == [(me, "manage")]
+        alone = _alone_may_leave(app, kind)
+        assert answer["me"]["may_leave"] is alone
+        assert answer["me"]["leave_refused"] == (None if alone else "share_alone")
 
 
 def test_somebody_without_access_learns_nothing_of_the_thing(app: Any, friend: Any) -> None:
@@ -110,8 +158,8 @@ def test_sharing_gives_access_in_the_app_and_mails_the_person_once(app: Any, own
         assert response.status_code == 200, response.text
         again = _put(app, owner, kind, thing_id, "friend", level)
         assert again.status_code == 200
-    assert _ids(response.json()) == [str(app.account_id("friend"))]
-    assert response.json()["people"][0]["level"] == level
+    assert _others(app, response.json()) == [str(app.account_id("friend"))]
+    assert _row(app, response.json(), "friend")["level"] == level
     assert app.sees("friend", kind, thing_id)
     letters = [letter for letter in caught.letters if letter.kind == "share"]
     assert [letter.to.lower() for letter in letters] == [app.address("friend").lower()]
@@ -125,7 +173,7 @@ def test_a_changed_level_holds_and_mails_nothing(app: Any, owner: Any) -> None:
     with catch_mail(app) as caught:
         response = _put(app, owner, kind, thing_id, "friend", levels[-1])
     assert response.status_code == 200
-    assert response.json()["people"][0]["level"] == levels[-1]
+    assert _row(app, response.json(), "friend")["level"] == levels[-1]
     assert [letter for letter in caught.letters if letter.kind == "share"] == []
 
 
@@ -142,7 +190,8 @@ def test_nobody_shares_with_the_owner_or_a_blocked_or_unknown_account(app: Any, 
     kind, thing_id = app.thing()
     level = _sharing(app, owner, kind, thing_id)["default_level"]
     mine = _put(app, owner, kind, thing_id, "owner", level)
-    assert mine.status_code == 422 and code(mine) == "share_owner"
+    # With an owner: the owner keeps every right. Without one: nobody changes its own level, the last manager either.
+    assert mine.status_code == 422 and code(mine) == ("share_owner" if app.has_owner else "share_self")
     app.block("other")
     blocked = _put(app, owner, kind, thing_id, "other", level)
     assert blocked.status_code == 404 and code(blocked) == "share_person_not_found"
@@ -168,7 +217,7 @@ def test_taking_a_share_back_ends_the_access_at_once(app: Any, owner: Any) -> No
     level = _sharing(app, owner, kind, thing_id)["default_level"]
     _put(app, owner, kind, thing_id, "friend", level)
     response = owner.delete(path(app.prefix, kind, thing_id, f"/people/{app.account_id('friend')}"))
-    assert response.status_code == 200 and response.json()["people"] == []
+    assert response.status_code == 200 and _others(app, response.json()) == []
     assert not app.sees("friend", kind, thing_id)
     again = owner.delete(path(app.prefix, kind, thing_id, f"/people/{app.account_id('friend')}"))
     assert again.status_code == 200
@@ -178,11 +227,50 @@ def test_a_person_leaves_on_its_own_and_the_owner_cannot(app: Any, owner: Any, f
     kind, thing_id = app.thing()
     level = _sharing(app, owner, kind, thing_id)["default_level"]
     _put(app, owner, kind, thing_id, "friend", level)
-    left = friend.delete(path(app.prefix, kind, thing_id, f"/people/{app.account_id('friend')}"))
+    left = _leave(app, friend, "friend", kind, thing_id)
     assert left.status_code == 204
     assert not app.sees("friend", kind, thing_id)
-    stays = owner.delete(path(app.prefix, kind, thing_id, f"/people/{app.account_id('owner')}"))
-    assert stays.status_code == 422 and code(stays) == "share_owner"
+    stays = _leave(app, owner, "owner", kind, thing_id)
+    if app.has_owner:
+        assert stays.status_code == 422 and code(stays) == "share_owner"
+        assert app.sees("owner", kind, thing_id)
+    elif _alone_may_leave(app, kind):
+        # Alone in a thing without an owner, where the app lets such a thing go: leaving leaves it to nobody.
+        assert stays.status_code == 204, stays.text
+        assert not app.sees("owner", kind, thing_id)
+    else:
+        assert stays.status_code == 409 and code(stays) == "share_alone"
+        assert app.sees("owner", kind, thing_id)
+
+
+def test_the_last_manager_stays_while_others_are_in_it_and_goes_once_another_manages(app: Any, owner: Any,
+                                                                                    friend: Any) -> None:
+    kind, thing_id = app.thing()
+    levels = _sharing(app, owner, kind, thing_id)["levels"]
+    _put(app, owner, kind, thing_id, "friend", levels[0])
+    mine = _sharing(app, owner, kind, thing_id)["me"]
+    if app.has_owner:
+        # The owner has nothing to leave, whoever else is in it; a manager who is no owner may leave.
+        assert mine["may_leave"] is False and mine["leave_refused"] == "share_owner"
+        if "manage" in levels:
+            _put(app, owner, kind, thing_id, "friend", "manage")
+            theirs = _sharing(app, friend, kind, thing_id)["me"]
+            assert theirs["level"] == "manage" and theirs["may_leave"] is True and theirs["leave_refused"] is None
+        return
+    assert levels[0] != "manage"
+    assert mine["may_leave"] is False and mine["leave_refused"] == "share_last_manager"
+    stays = _leave(app, owner, "owner", kind, thing_id)
+    assert stays.status_code == 409 and code(stays) == "share_last_manager"
+    assert app.sees("owner", kind, thing_id)
+    raised = _put(app, owner, kind, thing_id, "friend", "manage")
+    assert raised.status_code == 200 and raised.json()["me"]["may_leave"] is True
+    theirs = _sharing(app, friend, kind, thing_id)
+    assert theirs["me"]["may_leave"] is True and _row(app, theirs, "owner")["level"] == "manage"
+    assert _leave(app, owner, "owner", kind, thing_id).status_code == 204
+    assert not app.sees("owner", kind, thing_id) and app.sees("friend", kind, thing_id)
+    alone = _sharing(app, friend, kind, thing_id)
+    assert _ids(alone) == [str(app.account_id("friend"))]
+    assert alone["me"]["leave_refused"] == (None if _alone_may_leave(app, kind) else "share_alone")
 
 
 def test_no_answer_of_the_dialog_names_an_address(app: Any, owner: Any) -> None:
@@ -200,7 +288,9 @@ def test_the_checks_of_the_module_agree_with_the_app(app: Any, owner: Any) -> No
     store = app.store
     level = _sharing(app, owner, kind, thing_id)["default_level"]
     with store() as own:
-        assert nexteilen.level_of(own, kind, thing_id, app.account_id("owner")) == "owner"
+        mine = nexteilen.level_of(own, kind, thing_id, app.account_id("owner"))
+        assert mine == ("owner" if app.has_owner else "manage")
+        assert nexteilen.may(own, kind, thing_id, app.account_id("owner"), "manage")
         assert nexteilen.level_of(own, kind, thing_id, app.account_id("friend")) is None
     _put(app, owner, kind, thing_id, "friend", level)
     with store() as own:

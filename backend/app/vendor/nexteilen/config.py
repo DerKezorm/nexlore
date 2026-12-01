@@ -30,13 +30,19 @@ class Kind:
     narrows them, ``Thing.levels``). ``guest`` whether things of this kind may have a guest link (decision 7: only
     where it makes sense, never for contacts, vaults or a diary). ``phrase`` the thing in the mail "Alex shared … with
     you", per language with ``{name}`` (``{"de": "den Kalender „{name}“"}``); without one for a language the
-    English, then „{name}“. ``thing_id`` turns the id of a route back into the app's (default ``int``)."""
+    English, then „{name}“. ``thing_id`` turns the id of a route back into the app's (default ``int``).
+
+    ``alone_may_leave`` (since 0.1.1), for things without an owner (a space): whether the last person in one may leave
+    it, so that nobody has it any more. The app then lets the thing go in ``Store.remove_share`` (nextasks: a space
+    without members goes after 30 days). Off: the last person stays, ``share_alone``. Either way the last person with
+    ``manage`` stays while others are still in it (``share_last_manager``)."""
 
     name: str
     levels: tuple[str, ...]
     guest: bool = False
     phrase: Mapping[str, str] = field(default_factory=dict)
     thing_id: Callable[[str], Any] = _as_int
+    alone_may_leave: bool = False
 
     def __post_init__(self) -> None:
         if not self.name or not all(char.islower() or char == "_" for char in self.name):

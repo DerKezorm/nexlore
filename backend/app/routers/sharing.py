@@ -50,13 +50,20 @@ def _copy(made: APIRouter, *, shown: Any, tags: list[str], dependencies: list[An
     return out
 
 
+#: The module's body ``LinkIn`` beside nexlore's own of 1.16.0 (``routers/cleanup.py``, E53), under its own name (since
+#: teilen 0.1.1), for both mounts alike.
+SCHEMA_NAMES = {"LinkIn": "ShareLinkIn"}
+
+
 def browser_router() -> APIRouter:
-    """In the description without the guest link: nexlore offers none (its public pages are its own tool), and the
-    module's body ``LinkIn`` would take the name of nexlore's own of 1.16.0 (``routers/cleanup.py``, E53)."""
-    made = teilen_api.router(viewer=_browser, store=request_store, prefix="/api/sharing", error=_refusal)
+    """In the description without the guest link: nexlore offers none (its public pages are its own tool; every such
+    route answers ``share_guest_not_offered``)."""
+    made = teilen_api.router(viewer=_browser, store=request_store, prefix="/api/sharing", error=_refusal,
+                             schema_names=SCHEMA_NAMES)
     return _copy(made, shown=lambda path: "/guest-link" not in path, tags=["sharing"])
 
 
 def app_router() -> APIRouter:
-    made = teilen_api.router(viewer=_device, store=request_store, prefix="/api/app/1/sharing", error=_refusal)
+    made = teilen_api.router(viewer=_device, store=request_store, prefix="/api/app/1/sharing", error=_refusal,
+                             schema_names=SCHEMA_NAMES)
     return _copy(made, shown=lambda path: False, tags=["app"], dependencies=[Depends(app1.rate)])

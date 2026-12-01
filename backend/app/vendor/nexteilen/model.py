@@ -43,7 +43,8 @@ class Thing:
     """What can be shared. ``kind`` one of the app's kinds (``AppConfig.kinds``), ``id`` the app's id, ``name`` as the
     owner named it, ``owner`` the account that owns it (one per thing), or None for a thing that belongs to its
     members (a space in nexlore, nextasks, nexcanvas; a shared vault in nexpaper): then the people with ``manage``
-    share it, and the last of them stays (``share_last_manager``).
+    share it, the last of them stays while others are in it (``share_last_manager``), and the only person in it
+    leaves only where the kind allows it (``Kind.alone_may_leave``, else ``share_alone``).
 
     ``levels``: the levels this thing offers, from its kind's (None: all of the kind's; ``()``, or none of the kind's:
     it cannot be shared, ``share_not_shareable``). nextime offers ``read``/``edit`` for an own calendar and
@@ -116,7 +117,9 @@ class Store(Protocol):
 
     def shares(self, kind: str, thing_id: ThingId) -> list[Share]:
         """Everybody it is shared with, in the order they got it (the owner is not among them). Shares with deleted
-        accounts may be left out; the module leaves out every account ``person`` does not find or finds blocked."""
+        accounts may be left out; the module leaves out every account ``person`` does not find or finds blocked.
+        Asked for a thing in the trash too (``thing`` None) when somebody leaves it: whom the app lists then may end
+        their share (since 0.1.1); an app that lists nobody there keeps such shares until the thing is back or gone."""
 
     def set_share(self, kind: str, thing_id: ThingId, account: AccountId, level: str, change: Change) -> None:
         """Share the thing with the account at ``level``, or change the level of its share. The app does here what

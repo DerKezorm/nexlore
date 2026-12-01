@@ -12,7 +12,7 @@ Rechtsklick auf einen Bereich, dann **Teilen …** (oder **Einstellungen › Ber
 | Bearbeiten | dazu anlegen, ändern, verschieben, löschen |
 | Verwalten | dazu teilen, Rechte vergeben, öffentliche Seiten anlegen, den Bereich umbenennen |
 
-Ein Bereich gehört niemandem allein, sondern denen, die ihn verwalten. Der letzte Verwalter bleibt; wer gehen will, macht vorher jemand anderen zum Verwalter. Sein eigenes Recht ändert niemand selbst.
+Ein Bereich gehört niemandem allein, sondern denen, die ihn verwalten. Der letzte Verwalter bleibt, solange noch jemand anderes darin ist; wer gehen will, macht vorher jemand anderen zum Verwalter. Wer allein in einem Bereich ist, kann ihn verlassen, dann gehört er wieder dem Betreiber. Sein eigenes Recht ändert niemand selbst.
 
 Was jemand nicht lesen darf, verrät nexlore nirgends: nicht auf der Karte, nicht in der Suche, nicht bei den Rückverweisen.
 
