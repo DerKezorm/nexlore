@@ -46,6 +46,7 @@ from ..errors import error
 from ..models import OPERATOR, READ, WRITE, AppOp, DeviceBase, File, GoneFile, Space, Version, utcnow
 from ..models import Account as AccountRow
 from ..services import (
+    atlas,
     attachments,
     avatars,
     cursor,
@@ -79,8 +80,9 @@ logger = logging.getLogger("nexlore.app")
 router = APIRouter(prefix="/api/app/1", tags=["app"])
 
 #: What this server offers the app; a word it does not know it skips, a missing one hides its button.
-#: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``.
-FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks"]
+#: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``;
+#: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``.
+FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas"]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.
@@ -380,6 +382,58 @@ def avatar(account_id: int, found: Device) -> Response:
         raise error("not_found", "Not found.", 404)
     return Response(picture, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable",
                                                                "X-Content-Type-Options": "nosniff"})
+
+
+class AtlasGroupOut(BaseModel):
+    key: str
+    #: The key of the group it lies in, ``None`` right below the space.
+    parent: str | None
+    #: ``tag``, ``untagged``, ``topic``, ``unsorted`` or ``recent``.
+    kind: str
+    #: The tag (``herbs/kitchen``) or the topic's words; empty for ``untagged`` and ``unsorted``.
+    name: str
+    #: The palette slot of its top group, ``-1`` for grey.
+    slot: int
+
+
+class AtlasPlaceOut(BaseModel):
+    path: str
+    #: The key of its group; a note the answer does not name lies loose in the space.
+    group: str
+
+
+class AtlasOut(BaseModel):
+    space: str
+    cloud: str
+    #: ``building`` while the topics are worked out: ask again in a few seconds.
+    status: str
+    groups: list[AtlasGroupOut]
+    notes: list[AtlasPlaceOut]
+
+
+@router.get("/atlas", response_model=AtlasOut, summary="The atlas groups by tags or topics, as in the browser")
+def atlas_groups(
+    found: Device,
+    space: Annotated[str, Query(min_length=1, max_length=255)],
+    cloud: Annotated[str, Query(pattern="^(tags|topics)$")],
+) -> AtlasOut:
+    """The map of one space by tags or topics (1.19.0): the browser's groups (``services.atlas.grouping``) and each
+    note's group by its path. Folders the app reads from its own copy; the links and sizes too, so only this comes
+    from here. A space the device may not read answers like one that does not exist."""
+    with SessionLocal() as db:
+        space_id = db.scalar(select(Space.id).where(Space.folder == space)) if "/" not in space else None
+        if space_id is None or not rights.at_least(rights.role_in(db, found.account, space_id), READ):
+            raise error("not_found", "Not found.", 404)
+        status, groups, placed = atlas.grouping(db, space_id, space, cloud)
+        where = dict(db.execute(select(File.id, File.path).where(
+            File.space_id == space_id, File.is_note.is_(True), File.deleted_at.is_(None))).all())
+    return AtlasOut(
+        space=space, cloud=cloud, status=status,
+        groups=[AtlasGroupOut(key=key, parent=parent, kind=kind, name=name, slot=slot)
+                for key, parent, kind, name, slot in groups],
+        notes=[AtlasPlaceOut(path=where[file_id], group=key) for file_id, key in sorted(placed.items())
+               if file_id in where and key],
+    )
 
 
 @router.delete("/device", status_code=204, summary="Disconnect this device")
@@ -993,6 +1047,7 @@ for _route in _module.routes:
 
 #: Every address of the promise. A new one is added here; none is ever taken away (``/api/app/2`` instead).
 PROMISED = (
+    "/api/app/1/atlas",
     "/api/app/1/avatars/{account_id}",
     "/api/app/1/batch",
     "/api/app/1/changes",

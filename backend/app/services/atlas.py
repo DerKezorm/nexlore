@@ -98,6 +98,19 @@ def _topic_groups(db: Session, space_id: int) -> tuple[list[list[Any]], dict[int
     return groups, placed
 
 
+def grouping(db: Session, space_id: int, space_name: str, cloud: str) -> tuple[str, list[list[Any]], dict[int, str]]:
+    """The groups of a tag or topic cloud and each note's group (by file id); ``building`` while the topics are worked
+    out (asking starts it). Folders have none: both sides read them from the paths. The browser's atlas and the app's
+    (``GET /api/app/1/atlas``) take the same."""
+    if cloud == "tags":
+        return ("ready", *_tag_groups(db, space_id, space_name))
+    if cloud == "topics":
+        if graphstore.ready(space_id, "topics") != "ready":
+            return "building", [], {}
+        return ("ready", *_topic_groups(db, space_id))
+    return "ready", [], {}
+
+
 def atlas(db: Session, space_id: int, space_name: str, cloud: str, readable: set[int]) -> dict[str, Any]:
     notes: list[tuple[int, str, str]] = [tuple(row) for row in
         db.execute(
@@ -150,16 +163,9 @@ def atlas(db: Session, space_id: int, space_name: str, cloud: str, readable: set
                 elsewhere.setdefault(other, set()).add((target, source))
                 meet(target, source, other_id)
 
-    result: dict[str, Any] = {"space": space_name, "cloud": cloud, "status": "ready"}
-    placed: dict[int, str] = {}
-    groups: list[list[Any]] = []
-    if cloud == "tags":
-        groups, placed = _tag_groups(db, space_id, space_name)
-    elif cloud == "topics":
-        if graphstore.ready(space_id, "topics") != "ready":
-            result["status"] = "building"
-        else:
-            groups, placed = _topic_groups(db, space_id)
+    status, groups, placed = grouping(db, space_id, space_name, cloud)
+    result: dict[str, Any] = {"space": space_name, "cloud": cloud, "status": status}
+
     def grouped(file_id: int) -> list[str]:
         return [] if cloud == "folders" else [placed.get(file_id, "")]
 

@@ -1,5 +1,19 @@
 {
   "DELETE /api/app/1/device": [],
+  "GET /api/app/1/atlas": [
+    "cloud",
+    "groups",
+    "groups.key",
+    "groups.kind",
+    "groups.name",
+    "groups.parent",
+    "groups.slot",
+    "notes",
+    "notes.group",
+    "notes.path",
+    "space",
+    "status"
+  ],
   "GET /api/app/1/avatars/{account_id}": [],
   "GET /api/app/1/changes": [
     "cursor",

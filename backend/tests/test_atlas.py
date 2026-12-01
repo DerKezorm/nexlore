@@ -96,3 +96,40 @@ def test_a_space_one_may_not_read_shows_nowhere(client: TestClient, garden: Path
     missing = other.get("/api/graph/atlas", params={"space": "Nowhere"})
     assert foreign.status_code == missing.status_code == 404 and foreign.json() == missing.json()
     assert "Kitchen" not in foreign.text
+
+
+def test_a_paired_device_gets_the_groups_by_path_as_the_browser_has_them(client: TestClient, garden: Path) -> None:
+    """1.19.0: the app lays the atlas out from its own copy; by tags or topics it asks ``GET /api/app/1/atlas`` for the
+    browser's groups and each note's group by its path."""
+    from .test_app_pairing import bearer, pair, phone
+
+    key = pair(client)
+    device = phone()
+    assert "atlas" in device.get("/api/app/1/me", headers=bearer(key)).json()["features"]
+    tags = device.get("/api/app/1/atlas", params={"space": "Garden", "cloud": "tags"}, headers=bearer(key))
+    assert tags.status_code == 200, tags.text
+    body = tags.json()
+    assert body["space"] == "Garden" and body["cloud"] == "tags" and body["status"] == "ready"
+    web = client.get("/api/graph/atlas", params={"space": "Garden", "cloud": "tags"}).json()
+    assert [[g["key"], g["parent"], g["kind"], g["name"], g["slot"]] for g in body["groups"]] == web["groups"]
+    placed = {row["path"]: row["group"] for row in body["notes"]}
+    assert placed == {row[1]: row[4] for row in web["notes"]}, "the same group per note as in the browser"
+    assert placed["Garden/Beds/Basil.md"] == "t:herbs/kitchen" and placed["Garden/Tools/Spade.md"] == "untagged"
+    topics = device.get("/api/app/1/atlas", params={"space": "Garden", "cloud": "topics"}, headers=bearer(key)).json()
+    assert topics["status"] == "ready"
+    keys = {g["key"] for g in topics["groups"]}
+    assert {row["path"] for row in topics["notes"]} == set(placed) and all(row["group"] in keys for row in topics["notes"])
+    # Folders are no cloud here, a browser's cookie opens nothing, a space nobody has looks like a foreign one.
+    assert device.get("/api/app/1/atlas", params={"space": "Garden", "cloud": "folders"},
+                      headers=bearer(key)).status_code == 422
+    assert client.get("/api/app/1/atlas", params={"space": "Garden", "cloud": "tags"}).status_code == 401
+    reader = make_account("reader", MEMBER)
+    other = TestClient(app, base_url="http://testserver", headers={"X-Nexlore-Client": "tab-reader00"})
+    sign_in(other, reader)
+    join(client, "Shed", "reader", "read")
+    theirs = pair(other, "Reader's iPhone")
+    foreign = device.get("/api/app/1/atlas", params={"space": "Garden", "cloud": "tags"}, headers=bearer(theirs))
+    missing = device.get("/api/app/1/atlas", params={"space": "Nowhere", "cloud": "tags"}, headers=bearer(theirs))
+    assert foreign.status_code == missing.status_code == 404 and foreign.json() == missing.json()
+    assert device.get("/api/app/1/atlas", params={"space": "Shed", "cloud": "tags"},
+                      headers=bearer(theirs)).json()["notes"] == [{"path": "Shed/Rake.md", "group": "untagged"}]

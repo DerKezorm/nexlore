@@ -801,7 +801,8 @@
     "smallTitle": "Also",
     "small": [
       "New keys on the map: `[` and `]` for the space before and after, `0` for the whole space, `Escape` clears the choice.",
-      "With the old map the breadcrumbs, hiding spaces and \"Show daily notes\" are gone; the map always shows one whole space without its inbox."
+      "With the old map the breadcrumbs, hiding spaces and \"Show daily notes\" are gone; the map always shows one whole space without its inbox.",
+      "For the iPhone and iPad app nexlore already hands out the groups by tags and topics; the app shows them with its next version."
     ]
   }
 }

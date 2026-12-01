@@ -801,7 +801,8 @@
     "smallTitle": "Außerdem",
     "small": [
       "Neue Tasten auf der Karte: `[` und `]` für den Bereich davor und danach, `0` für den ganzen Bereich, `Escape` hebt die Auswahl auf.",
-      "Mit der alten Karte sind die Brotkrumen, das Ausblenden von Bereichen und „Tagesnotizen zeigen“ weggefallen; die Karte zeigt immer einen ganzen Bereich ohne seinen Eingang."
+      "Mit der alten Karte sind die Brotkrumen, das Ausblenden von Bereichen und „Tagesnotizen zeigen“ weggefallen; die Karte zeigt immer einen ganzen Bereich ohne seinen Eingang.",
+      "Für die iPhone- und iPad-App liefert nexlore die Gruppen nach Tags und Themen schon mit; die App zeigt sie mit ihrer nächsten Version."
     ]
   }
 }
