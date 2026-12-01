@@ -751,5 +751,27 @@
     ],
     "smallTitle": "",
     "small": []
+  },
+  "1.18.0": {
+    "lead": "With this update the iPhone and iPad app shows more of what you set in the browser: your profile picture, the symbols and colours of your folders and where your daily notes go. Nothing changes in the browser itself.",
+    "sections": [
+      {
+        "title": "Your profile picture in the app",
+        "where": "My account › Profile",
+        "body": "The profile picture you choose in the browser stands at the foot of the iPad's sidebar beside your name. A new picture arrives with the next sync. The app sees other people's pictures by the browser's rules: yours and those of the people you share a space with."
+      },
+      {
+        "title": "Symbols and colours of folders",
+        "where": "Sidebar › Folder › Symbol and colour",
+        "body": "When you give a folder a symbol or a colour, the app shows them as the browser does: in the sidebar, in the folder lists and on the map. As in the browser, a colour also holds for the folders inside, as long as they have none of their own."
+      },
+      {
+        "title": "Daily notes on the go",
+        "where": "Space › Options › Folder for daily notes",
+        "body": "When you make today's note in the app, it lands in the folder, under the name and with the template you set for the space, offline too."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
   }
 }

@@ -751,5 +751,27 @@
     ],
     "smallTitle": "",
     "small": []
+  },
+  "1.18.0": {
+    "lead": "Die iPhone- und iPad-App zeigt mit diesem Update mehr von dem, was du im Browser eingestellt hast: dein Profilbild, die Symbole und Farben deiner Ordner und den Ort deiner täglichen Notizen. Im Browser selbst ändert sich nichts.",
+    "sections": [
+      {
+        "title": "Dein Profilbild in der App",
+        "where": "Mein Konto › Profil",
+        "body": "Das Profilbild, das du im Browser wählst, steht in der App unten in der Seitenleiste des iPads neben deinem Namen. Ein neues Bild kommt beim nächsten Abgleich an. Bilder anderer sieht die App nach denselben Regeln wie der Browser: deins und die der Menschen, mit denen du einen Bereich teilst."
+      },
+      {
+        "title": "Symbole und Farben der Ordner",
+        "where": "Seitenleiste › Ordner › Symbol und Farbe",
+        "body": "Gibst du einem Ordner ein Symbol oder eine Farbe, zeigt die App sie so wie der Browser: in der Seitenleiste, in den Ordnerlisten und auf der Karte. Eine Farbe gilt wie im Browser auch für die Ordner darin, solange die keine eigene haben."
+      },
+      {
+        "title": "Tägliche Notizen unterwegs",
+        "where": "Bereich › Optionen › Ordner für Tagesnotizen",
+        "body": "Legst du in der App die Notiz des Tages an, landet sie in dem Ordner, unter dem Namen und mit der Vorlage, die du für den Bereich eingestellt hast, auch ohne Netz."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
   }
 }
