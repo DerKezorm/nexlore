@@ -773,5 +773,35 @@
     ],
     "smallTitle": "",
     "small": []
+  },
+  "1.19.0": {
+    "lead": "Die Karte zeigt jetzt einen Bereich als Atlas, so wie die iPhone- und iPad-App: seine Ordner als Inseln, die Notizen als Punkte, immer ganz im Bild.",
+    "sections": [
+      {
+        "title": "Ein Bereich als Atlas",
+        "where": "Graph",
+        "body": "Oben wählst du den Bereich, die Karte merkt sich deine Wahl. Ordner sind Inseln in ihrer Farbe mit Symbol, Name und Zahl, Unterordner liegen darin, Notizen sind Punkte, so groß, wie sie verlinkt sind. Unten links stehen die Ordner und die Bereiche, auf die er verlinkt; ein Klick fliegt hin oder wechselt."
+      },
+      {
+        "title": "Bänder von weitem, Links von nah",
+        "where": "Graph",
+        "body": "Von weitem verbinden Bänder die Ordner, so dick, wie es Links zwischen ihnen gibt, mit ihrer Zahl. Nah herangezoomt wird jeder Link eine feine Linie. Namen stehen nur, wo sie ganz Platz haben, nie übereinander."
+      },
+      {
+        "title": "Eine Notiz wählen",
+        "where": "Graph › Punkt",
+        "body": "Fährst du über einen Punkt, bleiben er und seine Nachbarn hell. Ein Klick wählt ihn und zeigt eine Karte mit „Öffnen“ und „Hinfliegen“, ein zweiter Klick öffnet die Notiz. Die Suche oben findet jede Notiz, auch in anderen Bereichen, und fliegt hin."
+      },
+      {
+        "title": "Ordner, Tags oder Themen",
+        "where": "Graph › Gruppieren nach",
+        "body": "Der Atlas bildet die Inseln ab Werk aus den Ordnern. Ein Umschalter zeigt denselben Bereich nach Tags (jede Notiz unter ihrem ersten Tag) oder nach Themen, die nexlore aus den Wörtern der Notizen bildet."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Neue Tasten auf der Karte: `[` und `]` für den Bereich davor und danach, `0` für den ganzen Bereich, `Escape` hebt die Auswahl auf.",
+      "Mit der alten Karte sind die Brotkrumen, das Ausblenden von Bereichen und „Tagesnotizen zeigen“ weggefallen; die Karte zeigt immer einen ganzen Bereich ohne seinen Eingang."
+    ]
   }
 }

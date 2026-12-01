@@ -773,5 +773,35 @@
     ],
     "smallTitle": "",
     "small": []
+  },
+  "1.19.0": {
+    "lead": "The map now shows a space as an atlas, as the iPhone and iPad app does: its folders as islands, the notes as dots, always fitted.",
+    "sections": [
+      {
+        "title": "A space as an atlas",
+        "where": "Graph",
+        "body": "Choose the space on top; the map remembers your choice. Folders are islands in their colour with symbol, name and count, subfolders lie inside, notes are dots as large as they are linked. At the bottom left stand the folders and the spaces this one links to; a click flies there or switches."
+      },
+      {
+        "title": "Bands from afar, links up close",
+        "where": "Graph",
+        "body": "From afar, bands join the folders, as thick as there are links between them, with their number. Zoomed in close, every link becomes a fine line. Names stand only where they fit whole, never on top of each other."
+      },
+      {
+        "title": "Choosing a note",
+        "where": "Graph › Dot",
+        "body": "When you move over a dot, it and its neighbours stay bright. A click chooses it and shows a card with \"Open\" and \"Fly there\"; a second click opens the note. The search on top finds every note, in other spaces too, and flies there."
+      },
+      {
+        "title": "Folders, tags or topics",
+        "where": "Graph › Group by",
+        "body": "By default the atlas makes its islands from the folders. A switch shows the same space by tags (every note under its first tag) or by topics, which nexlore works out from the words of the notes."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "New keys on the map: `[` and `]` for the space before and after, `0` for the whole space, `Escape` clears the choice.",
+      "With the old map the breadcrumbs, hiding spaces and \"Show daily notes\" are gone; the map always shows one whole space without its inbox."
+    ]
   }
 }
