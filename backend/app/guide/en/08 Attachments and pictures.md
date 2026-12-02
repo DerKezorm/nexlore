@@ -17,6 +17,10 @@ Drag pictures and files into the editor, paste them with `Ctrl+V`, or pick them 
 
 The **Files** page lists every attachment of a space, those no note uses any more too.
 
+## From Immich
+
+Once the operator has set up an Immich under Settings › Server › Connections and you have connected it under My account › Connections with a key of your own, **From Immich** stands beside "Picture or file": at `/`, at the toolbar's clip, in the right-click menu under "Insert" and on the canvas. You choose photos and videos from the timeline, "New in Immich", albums or the search, several at once if you like. nexlore fetches each original once and keeps it like an uploaded file, with everything above, under its name in Immich. The copy stays even when the photo is deleted in Immich.
+
 ## Drawing
 
 Here is a drawing. Move the mouse over it and click **Draw**, then draw into it with a pen, the mouse or a finger.

@@ -39,6 +39,7 @@ from .routers import covers as covers_router
 from .routers import export as export_router
 from .routers import favorites as favorites_router
 from .routers import feed as feed_router
+from .routers import immich as immich_router
 from .routers import inbox as inbox_router
 from .routers import ink as ink_router
 from .routers import linktitle as linktitle_router
@@ -70,6 +71,7 @@ from .services import (
     backups,
     geraete_config,
     graphstore,
+    immich_store,
     ki_store,
     locales,
     logs,
@@ -301,6 +303,12 @@ app.include_router(app_pairing_router.module_router)
 teilen_store.configure()
 app.include_router(sharing_router.browser_router())
 app.include_router(sharing_router.app_router())
+# The shared module immich (0.1.2): "Aus Immich" beside uploading, in a note and on a canvas; its cards under My account
+# › Connections and Server › Connections. Connecting only in the browser; the iPhone app reads and takes under
+# ``/api/app/1/immich`` (out of the description like the module routes above, ``hello.features`` ``immich``).
+immich_store.configure()
+app.include_router(immich_router.browser_router())
+app.include_router(immich_router.app_router())
 # The shared module verbinden (0.1.3): ``/.well-known/nex-app`` and ``/api/connect/…`` (nexlore hosts nexnotes).
 app.include_router(verbinden_router.router)
 # The shared AI module (ki 0.1.1): Server › KI-Anbieter (``/api/server/ai``) and Mein Konto › KI (``/api/me/ai``).

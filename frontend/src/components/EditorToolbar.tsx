@@ -73,9 +73,11 @@ type Props = {
   /** Find and replace (Ctrl+F), and its bar when it is open: a row under the tools, on a phone at the top. */
   onFind?: () => void
   findBar?: ReactNode
+  /** The account's Immich is connected (the shared module immich): the clip opens a menu with "Aus Immich …". */
+  immich?: boolean
 }
 
-export function EditorToolbar({ editor, ai, mode, onMode, onHide, lines, onLines, openMenu, onFind, findBar }: Props) {
+export function EditorToolbar({ editor, ai, mode, onMode, onHide, lines, onLines, openMenu, onFind, findBar, immich = false }: Props) {
   const { t } = useTranslation()
   const [status, setStatus] = useState<EditorStatus>(NONE)
   const phone = usePhone()
@@ -192,7 +194,15 @@ export function EditorToolbar({ editor, ai, mode, onMode, onHide, lines, onLines
       ])
     }, { active: status.table, menu: status.table }),
     gap('g6'),
-    button('attachment', s('attachment'), 'clip', () => run('attachment')),
+    // With Immich connected the clip is a menu, as in nexnotes (B17): the files of the device, or "Aus Immich …".
+    button('attachment', s('attachment'), 'clip', (event) => {
+      if (!immich) return run('attachment')
+      const at = below(event)
+      openMenu(at.x, at.y, [
+        { label: s('attachment'), symbol: 'clip', onSelect: () => run('attachment') },
+        { label: s('immich'), symbol: 'images', onSelect: () => run('immich') },
+      ])
+    }, { menu: immich }),
     button('drawing', s('drawing'), 'draw', () => run('drawing')),
     button('embed', s('embed'), 'embed', () => run('embed')),
     ...(ai

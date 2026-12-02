@@ -22,7 +22,7 @@ export const LABELS: EditorLabels = {
     text: 'Text', h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', h4: 'Heading 4', h5: 'Heading 5', h6: 'Heading 6', quote: 'Quote', divider: 'Divider',
     bulletList: 'Bullet list', orderedList: 'Numbered list', taskList: 'Task list', code: 'Code', table: 'Table',
     math: 'Math', groupText: 'Text', groupList: 'Lists', groupAdvanced: 'More', groupObsidian: 'Obsidian',
-    callout: 'Callout', wikiLink: 'Link to note', embed: 'Embed note', attachment: 'Picture or file', image: 'Picture', drawing: 'Drawing',
+    callout: 'Callout', wikiLink: 'Link to note', embed: 'Embed note', attachment: 'Picture or file', immich: 'From Immich', image: 'Picture', drawing: 'Drawing',
   },
 }
 
@@ -35,6 +35,7 @@ export async function openEditor(
     plugins?: MilkdownPlugin[]
     linkTitle?: EditorOptions['linkTitle']
     folds?: EditorOptions['folds']
+    files?: EditorOptions['files']
   } = {},
 ): Promise<NoteEditor & { root: HTMLElement; close: () => Promise<void> }> {
   const root = document.createElement('div')
@@ -53,6 +54,7 @@ export async function openEditor(
     plugins: extra.plugins,
     linkTitle: extra.linkTitle,
     folds: extra.folds,
+    files: extra.files,
   })
   const text = editor.text
   const markdown = editor.markdown

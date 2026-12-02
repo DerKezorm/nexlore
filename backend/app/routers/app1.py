@@ -83,8 +83,10 @@ router = APIRouter(prefix="/api/app/1", tags=["app"])
 #: What this server offers the app; a word it does not know it skips, a missing one hides its button.
 #: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``;
 #: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``; ``shares`` (1.20.0): the dialog "Share" of a space under
-#: ``sharing/…``, the shared module teilen (``routers/sharing.py``).
-FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas", "shares"]
+#: ``sharing/…``, the shared module teilen (``routers/sharing.py``); ``immich``: "Aus Immich" under ``immich/…``, the
+#: shared module immich (``routers/immich.py``; connecting only in the browser).
+FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas", "shares",
+            "immich"]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.

@@ -6,6 +6,7 @@
  * that is missing. Its own file, so that only the settings load the tables.
  */
 import { DEVICE_TEXTS } from '../vendor/nexgeraete/geraete'
+import { IMMICH_TEXTS } from '../vendor/neximmich/immich'
 import { KI_TEXTS } from '../vendor/nexki/ki'
 import { LOG_TEXTS } from '../vendor/nexlog/log'
 import { MCP_TEXTS } from '../vendor/nexmcp/mcp'
@@ -23,6 +24,7 @@ import { en } from '.'
 export const MODULE_TABLES: Record<string, unknown> = {
   ui: NEXUI_TEXTS.en,
   geraete: DEVICE_TEXTS.en,
+  immich: IMMICH_TEXTS.en,
   ki: KI_TEXTS.en,
   log: LOG_TEXTS.en,
   mcp: MCP_TEXTS.en,

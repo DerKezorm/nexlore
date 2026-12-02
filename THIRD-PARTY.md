@@ -14,6 +14,7 @@ These files travel inside the container image, so their notices travel with them
 | mitex 0.2.6, LaTeX formulas in PDFs (a Typst package) | Myriad-Dreamin, OrangeX4, Enter-tainer | Apache-2.0 | `backend/app/typst/packages/preview/mitex/0.2.6/LICENSE` |
 | pdf.js 6.4.299, the PDF reader, with its character maps, standard fonts and image decoders (OpenJPEG, PDFium's JBIG2, qcms) | Mozilla and contributors; the decoders' authors | Apache-2.0; decoders BSD-2-Clause, BSD-3-Clause, MIT | `/pdfjs/LICENSE`, `/pdfjs/wasm/LICENSE_*` |
 | Lucide icons (partly from Feather) | Lucide Icons and Contributors; Cole Bemis | ISC, MIT | `/licenses/lucide.txt` |
+| The Immich logo (windmill) on the cards **Immich** under My account › Connections and Server › Connections, as SVG paths from the icon collection dashboard-icons (homarr-labs), drawn on a neutral tile (`frontend/src/vendor/neximmich/ImmichMark.tsx`, the shared module immich); a trademark of the Immich project, used only to point to the service the cards connect to, no endorsement implied | Immich project (logo), homarr-labs (collection) | trademark of the Immich project; collection Apache-2.0 | none needed for the paths; https://github.com/immich-app/immich |
 
 nexlore loads no font, icon or script from another host.
 

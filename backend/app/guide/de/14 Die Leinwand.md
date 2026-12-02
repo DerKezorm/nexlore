@@ -14,7 +14,7 @@ Rechtsklick auf einen Ordner oder einen Bereich in der Seitenleiste, dann **Neue
 
 - **Text:** Ein Doppelklick auf eine freie Stelle legt eine Textkarte an. Du schreibst darin wie in jeder Notiz, mit Links, Listen und Formeln.
 - **Notiz:** unten **Notiz**, oder eine Notiz aus der Seitenleiste auf die Leinwand ziehen. Die Karte zeigt die Notiz; ein Doppelklick öffnet sie rechts daneben zum Bearbeiten. Notizen und Bilder aus anderen Bereichen gehen auch; wer einen davon nicht lesen darf, sieht ihre Karte gesperrt.
-- **Bild oder Datei:** unten **Datei**, oder Bilder und PDFs aus dem Explorer auf die Leinwand ziehen oder mit `Strg+V` einfügen; sie landen im Anhang-Ordner neben der Leinwand. Bilder zeigen sich in ihrem Seitenverhältnis, Zeichnungen ganz (ein Doppelklick öffnet sie zum Zeichnen), andere Dateien als Kachel.
+- **Bild oder Datei:** unten **Datei**, oder Bilder und PDFs aus dem Explorer auf die Leinwand ziehen oder mit `Strg+V` einfügen; sie landen im Anhang-Ordner neben der Leinwand. Bilder zeigen sich in ihrem Seitenverhältnis, Zeichnungen ganz (ein Doppelklick öffnet sie zum Zeichnen), andere Dateien als Kachel. Mit verbundenem Immich holt **Immich** unten (oder „Aus Immich …“ im Rechtsklick) Fotos und Videos von dort auf die Leinwand.
 - **PDF:** zeigt seine Seiten untereinander, bis zu 30, und die Karte wird so hoch wie sie. **Nur erste Seite zeigen** über der gewählten Karte klappt ein langes PDF ein, **Alle Seiten zeigen** wieder auf. Ein Doppelklick öffnet das PDF zum Lesen.
 - **Link:** unten **Link** und eine Webadresse.
 - **Gruppe:** unten **Gruppe**. Was ganz in einer Gruppe liegt, wandert mit, wenn du sie verschiebst.

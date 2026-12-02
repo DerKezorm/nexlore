@@ -441,7 +441,9 @@
       "noteShort": "Notiz",
       "fileShort": "Datei",
       "linkShort": "Link",
-      "groupShort": "Gruppe"
+      "groupShort": "Gruppe",
+      "immich": "Aus Immich …",
+      "immichShort": "Immich"
     },
     "group": "Gruppe",
     "groupName": "Name der Gruppe",
@@ -1070,6 +1072,7 @@
       "wikiLink": "Link auf eine Notiz",
       "embed": "Notiz einbetten",
       "attachment": "Bild oder Datei",
+      "immich": "Aus Immich",
       "image": "Bild",
       "drawing": "Zeichnung"
     },

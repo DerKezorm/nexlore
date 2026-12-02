@@ -19,6 +19,7 @@ from sqlalchemy.pool import NullPool
 
 from . import (
     models_accounts,  # noqa: F401  (its tables belong to the schema of every start)
+    models_immich,  # noqa: F401  (the table of the shared module immich)
     models_verbinden,  # noqa: F401  (the tables of the shared module verbinden)
 )
 from .config import get_settings

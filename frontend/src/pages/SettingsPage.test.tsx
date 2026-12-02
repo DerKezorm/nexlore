@@ -49,6 +49,7 @@ vi.mock('../components/settings/LoreCard', () => stubs('LoreCard'))
 // Since the shared module geraete 0.1.0 the card of devices is the module's (place 1 of Connections).
 vi.mock('../vendor/nexgeraete', () => stubs('DevicesCard'))
 vi.mock('../connect/connect', () => stubs('AppsArea', 'AppsOperator', 'ConnectConsent', 'ConnectReturn'))
+vi.mock('../immich/Cards', () => stubs('ImmichAccountCard', 'ImmichServerCard'))
 vi.mock('../components/NotifySettings', () => stubs('NotifySettings'))
 // The cards of the shared modules: the account module's (profile, security, sign-out, look, what the operator sees,
 // the page Sign-in), the key module's, the mail module's.
@@ -181,6 +182,8 @@ describe('nothing got lost', () => {
     'AppearanceCard', 'WhatYouSeeCard',
     // New with the shared module verbinden: the other nex apps under Connections, "Andere nex-Apps" under General
     'AppsArea', 'AppsOperator',
+    // New with the shared module immich: "Immich" after the other nex apps, for the person and for the operator
+    'ImmichAccountCard', 'ImmichServerCard',
   ]
 
   it('gives every card of before exactly one place', async () => {
@@ -201,10 +204,10 @@ describe('nothing got lost', () => {
       plugins: ['MyPluginsCard'],
       ai: ['AiAccountArea'],
       notifications: ['NotifySettings'],
-      connections: ['DevicesCard', 'InstallCard', 'AppsArea', 'CalendarFeed', 'ApiKeysCard', 'ToolsCard'],
+      connections: ['DevicesCard', 'InstallCard', 'AppsArea', 'ImmichAccountCard', 'CalendarFeed', 'ApiKeysCard', 'ToolsCard'],
       general: ['FilesSettingsCard', 'FeaturesCard', 'LanguagesCard', 'LinkTitleSwitch', 'CssCard', 'GuideCard'],
-      // E67: "Andere nex-Apps", then "Schnittstellen", under Server › Connections.
-      'server-connections': ['AppsOperator', 'InterfacesCard'],
+      // E67: "Andere nex-Apps", Immich (module immich), then "Schnittstellen", under Server › Connections.
+      'server-connections': ['AppsOperator', 'ImmichServerCard', 'InterfacesCard'],
       'sign-in': ['SignInPage'],
       mail: ['MailCard'],
       storage: ['StorageArea'],
@@ -299,7 +302,7 @@ describe('Server › Connections (E67)', () => {
     expect(box.querySelector('[data-testid="settings-area-server-connections"] p')!.textContent).toBe(
       areaText(NEXUI_TEXTS.en, 'server-connections', { app: 'nexlore' })!.text,
     )
-    expect(cards()).toEqual(['AppsOperator', 'InterfacesCard'])
+    expect(cards()).toEqual(['AppsOperator', 'ImmichServerCard', 'InterfacesCard'])
     // The interfaces keep everything they had: the documentation and the operator's MCP settings after "MCP-Zugang".
     const interfaces = seen.InterfacesCard as { docsHref?: string; after?: { mcp?: unknown } }
     expect(interfaces.docsHref).toBeTruthy()

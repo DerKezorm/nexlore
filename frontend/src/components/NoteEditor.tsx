@@ -20,6 +20,8 @@ import '@milkdown/crepe/theme/common/style.css'
 import '../styles/editor.css'
 
 import { ApiError, everydayApi, fileUrl, inkApi, linkTitleApi, uploadFile, vaultApi, type Uploaded } from '../api/client'
+import { immichConnected, onImmichChange } from '../immich/api'
+import { useImmichPicker } from '../immich/usePicker'
 import { askToDraw } from '../lib/ink'
 import { clockTime, today as isoToday } from '../lib/everyday'
 import { TemplatePicker } from './TemplatePicker'
@@ -191,6 +193,16 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
 
   const latest = useRef({ onChange, onLeave, onOpenLink, onFileRefused, onUploaded, onUploadFailed, comment: () => undefined as void })
   latest.current = { onChange, onLeave, onOpenLink, onFileRefused, onUploaded, onUploadFailed, comment: () => comment() }
+  // "Aus Immich" (the shared module immich): the dialog, and whether it may be offered (the account connected Immich).
+  const immich = useImmichPicker((code) => latest.current.onUploadFailed?.(code))
+  const immichRef = useRef(immich)
+  immichRef.current = immich
+  /** Files from Immich for this note, taken by the server like uploads: for each what to link, as `upload` gives. */
+  const pickFromImmich = async (): Promise<Uploaded[]> => {
+    const done = (await immichRef.current.pick({ note: path })).filter((item): item is Uploaded => item !== null)
+    if (done.length) latest.current.onUploaded?.(done)
+    return done
+  }
   /**
    * A new drawing for this note, made by the server in its attachment folder (named like a pasted picture): its embed
    * text, and its block opens for drawing as soon as it shows (`open`; the Markdown view shows no block). Null when
@@ -298,6 +310,18 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
         }
         return results.map((item) => item && { link: item.link, name: baseName(item.path), image: fileKind(item.path) === 'image' })
       },
+      immich: {
+        offered: () => immichConnected(),
+        subscribe: onImmichChange,
+        pick: async () => {
+          const done = await pickFromImmich()
+          if (done.length) {
+            for (const [key, found] of fileTargets.current) if (found === null) fileTargets.current.delete(key)
+            engine.current?.refresh()
+          }
+          return done.map((item) => ({ link: item.link, name: baseName(item.path), image: fileKind(item.path) === 'image' }))
+        },
+      },
     }
     const started = body.current
     createEditor({
@@ -364,6 +388,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
           return sourceMoved()
         }
         if (command === 'attachment') return void attachInSource(field)
+        if (command === 'immich') return void immichInSource(field)
         if (command === 'drawing') return void drawInSource(field)
         const change = sourceEdit(command, field.value, field.selectionStart, field.selectionEnd, option)
         if (change) writeSource(field, change)
@@ -392,6 +417,15 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
     writeSource(field, { from: at, to: at, insert: words, select: [at + words.length, at + words.length] })
   }
   /** Files chosen in the Markdown view: uploaded for this note, their links at the caret. */
+  /** Files from Immich in the Markdown view: taken for this note, their links at the caret, as for files chosen. */
+  const immichInSource = async (field: HTMLTextAreaElement) => {
+    const done = await pickFromImmich()
+    if (!done.length) return
+    const words = done.map((item) => (fileKind(item.path) === 'image' ? `![](${item.link})` : `[${baseName(item.path)}](${item.link})`)).join(' ')
+    field.focus()
+    const at = field.selectionEnd
+    writeSource(field, { from: at, to: at, insert: words, select: [at + words.length, at + words.length] })
+  }
   const attachInSource = async (field: HTMLTextAreaElement) => {
     const chosen = await new Promise<File[]>((resolve) => {
       const input = document.createElement('input')
@@ -645,6 +679,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
           { label: s('table'), onSelect: run('table') },
           { label: s('divider'), onSelect: run('divider') },
           { label: s('attachment'), symbol: 'clip', onSelect: run('attachment') },
+          ...(immich.connected ? [{ label: s('immich'), symbol: 'images' as const, onSelect: run('immich') }] : []),
           { label: s('drawing'), symbol: 'draw', onSelect: run('drawing') },
         ],
       },
@@ -725,6 +760,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
       entry('math', s('math'), 'sigma'),
       entry('divider', s('divider')),
       entry('attachment', s('attachment'), 'clip'),
+      ...(immich.connected ? [entry('immich', s('immich'), 'images')] : []),
       entry('drawing', s('drawing'), 'draw'),
       entry('undo', t('toolbar.undo'), 'undo'),
       entry('redo', t('toolbar.redo'), 'redo'),
@@ -791,6 +827,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
               setLines(!lines)
             }}
             openMenu={menu.open}
+            immich={immich.connected}
           />
         ))}
       {mode === 'visual' && (
@@ -853,6 +890,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
         />
       )}
       {menu.element}
+      {immich.element}
       {mode !== 'source' && <PdfWidgets host={host} />}
       {mode !== 'source' && <InkWidgets host={host} />}
       {viewing && (

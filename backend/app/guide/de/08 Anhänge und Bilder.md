@@ -17,6 +17,10 @@ Bilder und Dateien ziehst du in den Editor, fügst sie mit `Strg+V` ein oder wä
 
 Die Seite **Dateien** zeigt alle Anhänge eines Bereichs, auch die, die keine Notiz mehr benutzt.
 
+## Aus Immich
+
+Hat der Betreiber unter Einstellungen › Server › Verbindungen ein Immich eingetragen und du es unter Mein Konto › Verbindungen mit einem eigenen Schlüssel verbunden, steht **Aus Immich** neben „Bild oder Datei“: bei `/`, an der Büroklammer der Werkzeugleiste, im Rechtsklick unter „Hinzufügen“ und auf der Leinwand. Du wählst Fotos und Videos aus der Zeitleiste, „Neu in Immich“, Alben oder der Suche, gern mehrere auf einmal. nexlore holt jedes Original einmal und legt es ab wie eine hochgeladene Datei, mit allem, was oben steht, unter seinem Namen aus Immich. Die Kopie bleibt, auch wenn das Foto in Immich gelöscht wird.
+
 ## Zeichnen
 
 Hier steht eine Zeichnung. Fahr mit der Maus darüber und klick auf **Zeichnen**, dann zeichne mit Stift, Maus oder Finger hinein.

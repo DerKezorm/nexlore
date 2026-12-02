@@ -42,8 +42,9 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ApiError, uploadFile } from '../api/client'
+import { ApiError, fileUrl, uploadFile, type Uploaded } from '../api/client'
 import { Symbol } from '../components/Symbol'
+import { useImmichPicker } from '../immich/usePicker'
 import { errorText } from '../lib/errors'
 import { PATH_DRAG_TYPE, fileKind, isNotePath, isPasted } from '../lib/files'
 import { useContextMenu, type MenuItem } from '../lib/menu'
@@ -471,6 +472,24 @@ export function CanvasView({ canvas, apply: handUp, undo, redo, canUndo, canRedo
   const layRef = useRef(lay)
   layRef.current = lay
 
+  // "Aus Immich" (the shared module immich): photos and videos copied by the server into the canvas's attachment
+  // folder, the way of a file let go here, each a card one a little below the other, a picture in its own shape.
+  const immich = useImmichPicker((code, asset) => setLayProblem(t('canvas.uploadFailed', { name: asset.name || 'Immich', reason: errorText(code) })))
+  const fromImmich = useCallback(
+    (at: { x: number; y: number }) => {
+      if (!editable) return
+      setLayProblem(null)
+      void immich.pick({ canvas: cards.path }).then(async (done) => {
+        const made = done.filter((item): item is Uploaded => item !== null)
+        for (const [index, item] of made.entries()) {
+          const size = fileKind(item.path) === 'image' ? await pictureSizeOf(fileUrl(item.path)) : undefined
+          placeFile(item.path, { x: at.x + index * 32, y: at.y + index * 32 }, size)
+        }
+      })
+    },
+    [cards.path, editable, immich, placeFile],
+  )
+
   // Ctrl V of a picture or a PDF (a screenshot, a file copied in the explorer): onto the middle of the view. Typing
   // in a card or a field keeps its own pasting.
   useEffect(() => {
@@ -633,6 +652,7 @@ export function CanvasView({ canvas, apply: handUp, undo, redo, canUndo, canRedo
       { label: t('canvas.add.text'), symbol: 'pencil', onSelect: () => place({ type: 'text', text: '' }, DEFAULT_SIZE.text, at, true) },
       { label: t('canvas.add.note'), symbol: 'note', onSelect: () => setAsking({ kind: 'pick', files: false, at }) },
       { label: t('canvas.add.file'), symbol: 'image', onSelect: () => setAsking({ kind: 'pick', files: true, at }) },
+      ...(immich.connected ? [{ label: t('canvas.add.immich'), symbol: 'images' as const, onSelect: () => fromImmich(at) }] : []),
       { label: t('canvas.add.link'), symbol: 'link', onSelect: () => setAsking({ kind: 'link', at }) },
       { label: t('canvas.add.group'), symbol: 'columns', onSelect: () => place({ type: 'group', label: t('canvas.group') }, DEFAULT_SIZE.group, at) },
       'separator',
@@ -715,12 +735,14 @@ export function CanvasView({ canvas, apply: handUp, undo, redo, canUndo, canRedo
           <Panel position="bottom-center" className="max-sm:!mb-[var(--lore-corner,15px)]">
             <Dock
               touch={cards.touch}
+              immich={immich.connected}
               add={(kind) => {
                 const at = center()
                 if (kind === 'text') place({ type: 'text', text: '' }, DEFAULT_SIZE.text, at, true)
                 else if (kind === 'note') setAsking({ kind: 'pick', files: false, at })
                 else if (kind === 'file') setAsking({ kind: 'pick', files: true, at })
                 else if (kind === 'link') setAsking({ kind: 'link', at })
+                else if (kind === 'immich') fromImmich(at)
                 else if (kind === 'group') place({ type: 'group', label: t('canvas.group') }, DEFAULT_SIZE.group, at)
                 else void flow.fitView({ padding: 0.15, duration: 200 })
               }}
@@ -755,6 +777,7 @@ export function CanvasView({ canvas, apply: handUp, undo, redo, canUndo, canRedo
         />
       )}
       {menu.element}
+      {immich.element}
       {asking?.kind === 'pick' && (
         <PickDialog
           space={cards.space}
@@ -961,9 +984,9 @@ function ZoomBar({ undo, redo, canUndo, canRedo, snapping, setSnapping }: Omit<P
   )
 }
 
-type DockKind = 'text' | 'note' | 'file' | 'link' | 'group' | 'fit'
+type DockKind = 'text' | 'note' | 'file' | 'immich' | 'link' | 'group' | 'fit'
 
-function Dock({ touch, add }: { touch: boolean; add: (kind: DockKind) => void }) {
+function Dock({ touch, immich, add }: { touch: boolean; immich: boolean; add: (kind: DockKind) => void }) {
   const { t } = useTranslation()
   const items: { kind: DockKind; symbol: SymbolName }[] = touch
     ? [
@@ -975,6 +998,8 @@ function Dock({ touch, add }: { touch: boolean; add: (kind: DockKind) => void })
         { kind: 'text', symbol: 'pencil' },
         { kind: 'note', symbol: 'note' },
         { kind: 'file', symbol: 'image' },
+        // With the account's Immich connected: photos and videos from there (the shared module immich).
+        ...(immich ? [{ kind: 'immich' as const, symbol: 'images' as const }] : []),
         { kind: 'link', symbol: 'link' },
         { kind: 'group', symbol: 'columns' },
       ]
@@ -1010,6 +1035,18 @@ async function sizeOf(file: File): Promise<{ width: number; height: number } | u
     return undefined
   } finally {
     URL.revokeObjectURL(url)
+  }
+}
+
+/** The size of a card for a picture taken from Immich, read from the file the server kept (its WebP for a HEIC). */
+async function pictureSizeOf(url: string): Promise<{ width: number; height: number } | undefined> {
+  try {
+    const picture = new Image()
+    picture.src = url
+    await picture.decode()
+    return pictureSize(picture.naturalWidth, picture.naturalHeight)
+  } catch {
+    return undefined
   }
 }
 

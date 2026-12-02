@@ -60,6 +60,7 @@ import { wrapInList } from '@milkdown/kit/prose/schema-list'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { $prose, callCommand } from '@milkdown/kit/utils'
 import type { Root, RootContent } from 'mdast'
+import { ref as vueRef } from 'vue'
 
 import { Plan, type Block, type Tools } from './blocks'
 import { findControl, findPlugin, type FindControl } from './find'
@@ -114,6 +115,8 @@ export type EditorLabels = {
     wikiLink: string
     embed: string
     attachment: string
+    /** "Aus Immich …" (the shared module immich). */
+    immich: string
     image: string
     drawing: string
   }
@@ -130,6 +133,12 @@ export type FileHelpers = {
    * (the iPhone app's editor) pictures show, but nothing is uploaded and the menu offers no files.
    */
   upload?: (files: File[]) => Promise<(Inserted | null)[]>
+  /**
+   * "Aus Immich" (the shared module immich): offered beside "Bild oder Datei" only while `offered()` says so (the
+   * account connected its Immich), asked again whenever `subscribe` hears a change (Crepe keeps the menu it built
+   * for a filter); `pick` opens the dialog and gives, for each file chosen and taken, what to link, as `upload` does.
+   */
+  immich?: { offered: () => boolean; subscribe?: (changed: () => void) => () => void; pick: () => Promise<(Inserted | null)[]> }
 }
 
 /** A speech bubble with a pen, drawn like Crepe's own symbols (24 by 24, filled with the text colour). */
@@ -208,7 +217,7 @@ export type EditorCommand =
   | 'undo' | 'redo'
   | 'bold' | 'italic' | 'strike' | 'code' | 'highlight' | 'clear' | 'wikiLink' | 'link' | 'embed'
   | 'text' | 'h1' | 'h2' | 'h3' | 'quote' | 'bulletList' | 'orderedList' | 'taskList' | 'indent' | 'outdent'
-  | 'codeBlock' | 'math' | 'callout' | 'divider' | 'attachment' | 'drawing' | 'selectAll' | 'moveUp' | 'moveDown'
+  | 'codeBlock' | 'math' | 'callout' | 'divider' | 'attachment' | 'immich' | 'drawing' | 'selectAll' | 'moveUp' | 'moveDown'
   | 'table' | 'rowBefore' | 'rowAfter' | 'colBefore' | 'colAfter' | 'deleteRow' | 'deleteCol' | 'deleteTable'
   | 'alignNone' | 'alignLeft' | 'alignCenter' | 'alignRight' | 'sortAsc' | 'sortDesc'
 
@@ -438,6 +447,25 @@ export async function createEditor(options: EditorOptions): Promise<NoteEditor> 
     insertEmbedBlock(view, embed)
   }
 
+  // Whether "/" offers "Aus Immich": a value of Vue's, so that Crepe builds its menu again when it changes (it keeps the
+  // menu it built for each filter, `computed` in its slash menu).
+  const immichOffered = vueRef(!!options.files?.immich?.offered())
+  const stopImmich = options.files?.immich?.subscribe?.(() => {
+    immichOffered.value = !!options.files?.immich?.offered()
+  })
+  /** Files chosen in the dialog "Aus Immich", taken by the server like uploads and linked where the caret is. */
+  const fromImmich = (view: EditorView) => {
+    const immich = options.files?.immich
+    if (!immich || reading) return
+    void immich.pick().then((made) => {
+      if (view.isDestroyed) return
+      const nodes = insertedNodes(view.state.schema, made)
+      if (!nodes.length) return
+      view.focus()
+      insertFiles(view, nodes)
+    })
+  }
+
   const crepe = new Crepe({
     root: options.root,
     defaultValue: options.original,
@@ -550,6 +578,17 @@ export async function createEditor(options: EditorOptions): Promise<NoteEditor> 
               label: labels.slash.attachment,
               icon: icon('📎'),
               onRun: (ctx: Ctx) => uploadPicked(ctx),
+            })
+          }
+          // "Aus Immich" beside it, only while the account's Immich is connected (the menu is built at every "/").
+          if (pickable && immichOffered.value) {
+            obsidianGroup.addItem('immich', {
+              label: labels.slash.immich,
+              icon: icon('🏞'),
+              onRun: (ctx: Ctx) => {
+                replaceBlock(ctx, () => ({ text: '', caret: 0 }))
+                fromImmich(ctx.get(editorViewCtx))
+              },
             })
           }
           obsidianGroup
@@ -976,6 +1015,8 @@ export async function createEditor(options: EditorOptions): Promise<NoteEditor> 
         return call(insertHrCommand.key)
       case 'attachment':
         return attach()
+      case 'immich':
+        return fromImmich(view)
       case 'drawing':
         return void newDrawing(view)
       case 'selectAll':
@@ -1028,6 +1069,7 @@ export async function createEditor(options: EditorOptions): Promise<NoteEditor> 
       refreshLive(view)
     },
     destroy: async () => {
+      stopImmich?.()
       handleWatch.disconnect()
       stopSlashAria()
       stopFloating()

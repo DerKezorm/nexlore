@@ -441,7 +441,9 @@
       "noteShort": "Note",
       "fileShort": "File",
       "linkShort": "Link",
-      "groupShort": "Group"
+      "groupShort": "Group",
+      "immich": "From Immich …",
+      "immichShort": "Immich"
     },
     "group": "Group",
     "groupName": "Name of the group",
@@ -1070,6 +1072,7 @@
       "wikiLink": "Link to a note",
       "embed": "Embed a note",
       "attachment": "Picture or file",
+      "immich": "From Immich",
       "image": "Picture",
       "drawing": "Drawing"
     },

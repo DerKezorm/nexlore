@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { aboutApi, api, ApiError, tabId, type ServerSettings } from '../../api/client'
 import { LoreCard } from '../../components/settings/LoreCard'
 import { AppsArea, AppsOperator } from '../../connect/connect'
+import { ImmichAccountCard, ImmichServerCard } from '../../immich/Cards'
 import { NotifySettings } from '../../components/NotifySettings'
 import {
   AccountsCard,
@@ -182,8 +183,10 @@ function ConnectionsArea() {
       {/* Place 1: the devices (the shared module geraete 0.1.0): list, pairing, renaming, disconnecting. */}
       <DevicesCard request={deviceRequest} base={DEVICES_API} app="nexlore" language={i18n.language} operator={me?.role === 'operator'} serverHref="/settings/server-connections#interfaces" />
       <InstallCard />
-      {/* Place 3: the other nex apps (the shared module verbinden), one card for each in use. */}
+      {/* Place 3: the other nex apps (the shared module verbinden), one card for each in use; then Immich (the shared
+          module immich), whose card brings "Aus Immich" into notes and canvases. */}
       <AppsArea />
+      <ImmichAccountCard />
       <CalendarFeed />
       <ApiKeysCard request={request} things={t('settings.things')} thingsDative={t('settings.thingsDative')} words={words} docsHref={docs} operator={me?.role === 'operator'} language={i18n.language} />
       {/* The parts of the shared module mcp 1.1.0: "Rechte je Werkzeug" at every MCP key and program, "Wartende
@@ -226,11 +229,12 @@ function ServerArea({ area }: { area: Exclude<AreaSlug, 'profile' | 'security' |
         </>
       )
     case 'server-connections':
-      // E67: the operator's mirror of My account › Connections: "Andere nex-Apps" (module verbinden), then
-      // "Schnittstellen" (module schluessel) with the MCP settings, as they stood under General before.
+      // E67: the operator's mirror of My account › Connections: "Andere nex-Apps" (module verbinden), Immich (module
+      // immich), then "Schnittstellen" (module schluessel) with the MCP settings, as they stood under General before.
       return (
         <>
           <AppsOperator />
+          <ImmichServerCard />
           <InterfacesCard request={request} docsHref={docs} language={i18n.language} after={{ mcp: <McpOperatorSettings request={mcpRequest} words={mcpWords} language={i18n.language} /> }} />
         </>
       )
