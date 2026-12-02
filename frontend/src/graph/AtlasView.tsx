@@ -7,6 +7,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { LookIcon } from '../components/LookIcon'
+import { ownMark } from '../lib/looks'
 import { THEME_EVENT } from '../lib/theme'
 import { Atlas, NOTE_LINE, PILL_LINE, type Hit, type Mark, type Measure, type Plan } from './atlas'
 
@@ -365,7 +366,7 @@ export const AtlasView = forwardRef<AtlasHandle, Props>(function AtlasView({ atl
                   data-name={mark.text}
                 >
                   <span className="flex shrink-0 items-center justify-center" style={{ color: mark.color, width: mark.font + 1, height: mark.font + 1 }}>
-                    <LookIcon name={mark.icon ?? 'folder'} className="h-full w-full" />
+                    <LookIcon name={mark.icon} fallback={ownMark(mark.icon)} className="h-full w-full" />
                   </span>
                   <span
                     className={'font-semibold ' + (mark.nameW >= 220 ? 'truncate' : '')}

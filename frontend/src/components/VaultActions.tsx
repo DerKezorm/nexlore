@@ -15,13 +15,11 @@ import { ensureFolder } from '../lib/folders'
 import { fileRoute } from '../lib/markdown'
 import { baseName, decodedOrNull, folderOf, noteUrl } from '../lib/vault'
 import { announceLeaving, forget, reveal, VAULT_ACTION_EVENT, within, type VaultAction } from '../lib/vaultActions'
+import { useAuth } from '../state/auth'
 import { useStore } from '../state/store'
-import { SearchField } from '../vendor/nexui'
-import type { SymbolName } from '../lib/symbols'
+import { ColorField, SymbolColorDialog, SymbolPicker, hexOf, type ColorChoice, type SymbolColor } from '../vendor/nexui'
 import { ConfirmDialog } from './ConfirmDialog'
 import { FolderTree } from './FolderTree'
-import { isLucide, searchLucide, useLucide } from '../lib/lucide'
-import { LookIcon } from './LookIcon'
 import { NoteFolderChoice } from './NoteFolderChoice'
 import { useNoteFolder } from '../lib/noteFolder'
 import { Symbol } from './Symbol'
@@ -363,9 +361,9 @@ function RenameDialog({ path, note, initial, onClose, onSubmit }: { path: string
 function NameDialog({ title, hint, confirm, initial, look = false, extra, onClose, onSubmit }: { title: string; hint?: string; confirm: string; initial: string; look?: boolean; extra?: ReactNode; onClose: () => void; onSubmit: (name: string, icon: string | null, color: string | null) => Promise<void> }) {
   const { t } = useTranslation()
   const [name, setName] = useState(initial)
-  const [icon, setIcon] = useState<string | null>(null)
-  const [color, setColor] = useState<string | null>(null)
-  const { busy, problem, submit } = useSubmit(() => onSubmit(name.trim(), icon, color))
+  const [chosen, setChosen] = useState<SymbolColor>({ symbol: '', color: '' })
+  const { busy, problem, submit } = useSubmit(() => onSubmit(name.trim(), chosen.symbol || null, chosen.color || null))
+  const colors = useLookColors()
   const unchanged = !name.trim() || name.trim() === initial
   return (
     <Frame title={title} onClose={onClose} onSubmit={() => !unchanged && void submit()} testId="name-dialog">
@@ -384,7 +382,8 @@ function NameDialog({ title, hint, confirm, initial, look = false, extra, onClos
         {extra}
         {look && (
           <div className="space-y-4 pt-2">
-            <LookPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
+            <ColorField value={chosen.color} onChange={(color) => setChosen((now) => ({ ...now, color }))} colors={colors.choices} none recentKey={colors.recentKey} />
+            <SymbolPicker value={chosen.symbol} onChange={(symbol) => setChosen((now) => ({ ...now, symbol }))} color={hexOf(chosen.color)} none />
           </div>
         )}
         {problem && <p role="alert" className="text-sm text-bad-500">{errorText(problem)}</p>}
@@ -435,108 +434,58 @@ function MoveDialog({ path, folder, onClose, onMove }: { path: string; folder: b
   )
 }
 
-/** A symbol and a colour for a space or folder; "none" and "automatic" give it back to nexlore. */
+/**
+ * The fixed colours of a space or folder (the map's palette and a grey, as the server lists them) for the kit's
+ * `ColorField`, and where this browser keeps the own colours used last (per account). Since 1.22.0 a colour of one's
+ * own as `#rrggbb` goes too; "no colour" gives the colour back to nexlore.
+ */
+function useLookColors(): { choices: ColorChoice[]; recentKey: string } {
+  const { t } = useTranslation()
+  const { choices } = useStore()
+  const { me } = useAuth()
+  const fixed = useMemo(() => choices.colors.map((value, index) => ({ value, label: t(`looks.colors.${index}`) })), [choices.colors, t])
+  return { choices: fixed, recentKey: `nexlore.looks.colors.${me?.id ?? 0}` }
+}
+
+/**
+ * A symbol and a colour for a space or folder: the kit's dialog "Symbol und Farbe" (ui 1.7.0), stored only with
+ * "Speichern". "Ohne Symbol" and "Ohne Farbe" give it back to what nexlore works out.
+ */
 function LookDialog({ path, onClose, onSave }: { path: string; onClose: () => void; onSave: (icon: string | null, color: string | null) => Promise<void> }) {
   const { t } = useTranslation()
   const { looks } = useStore()
   const [space, ...rest] = path.split('/')
   const now = looks[space]?.[rest.join('/')]
-  const [icon, setIcon] = useState<string | null>(now?.icon ?? null)
-  const [color, setColor] = useState<string | null>(now?.color ?? null)
-  const { busy, problem, submit } = useSubmit(() => onSave(icon, color))
+  const name = rest.length ? rest[rest.length - 1] : space
+  const colors = useLookColors()
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const save = async (look: SymbolColor) => {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await onSave(look.symbol || null, look.color || null)
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.code : 'internal_error')
+      setBusy(false)
+    }
+  }
   return (
-    <Frame title={t('looks.title', { name: rest.length ? rest[rest.length - 1] : space })} onClose={onClose} onSubmit={() => void submit()} testId="look-dialog">
-      <div className="min-h-0 space-y-4 overflow-y-auto p-4">
-        <LookPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
-        <p className="text-xs text-mist-500">{t('looks.hint')}</p>
-        {problem && <p role="alert" className="text-sm text-bad-500">{errorText(problem)}</p>}
-      </div>
-      <Buttons confirm={t('common.save')} busy={busy} onClose={onClose} />
-    </Frame>
-  )
-}
-
-/** The symbols (own ones, Lucide by search) and the colours: where a space or folder is made, and where it changes. */
-function LookPicker({ icon, color, onIcon, onColor }: { icon: string | null; color: string | null; onIcon: (icon: string | null) => void; onColor: (color: string | null) => void }) {
-  const { t } = useTranslation()
-  const { choices } = useStore()
-  const [query, setQuery] = useState('')
-  const [all, setAll] = useState(false)
-  const lucide = useLucide()
-  const found = useMemo(() => {
-    if (!lucide) return []
-    if (query.trim()) return searchLucide(lucide, query)
-    return all ? Object.keys(lucide).map((name) => 'l:' + name) : []
-  }, [lucide, query, all])
-  const choice = (selected: boolean) =>
-    'grid h-9 w-9 place-items-center rounded-lg border ' + (selected ? 'border-accent-500 bg-accent-500/15' : 'border-ink-700 hover:bg-ink-850')
-  return (
-    <>
-        <fieldset>
-          <legend className="mb-2 text-xs text-mist-500">{t('looks.symbol')}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={icon === null} onClick={() => onIcon(null)} className={choice(icon === null) + ' w-auto px-2.5 text-xs text-mist-400'}>
-              {t('looks.noSymbol')}
-            </button>
-            {choices.icons.map((name) => (
-              <button key={name} type="button" aria-pressed={icon === name} aria-label={t(`looks.icons.${name}`)} title={t(`looks.icons.${name}`)} onClick={() => onIcon(name)} className={choice(icon === name)}>
-                <span style={{ color: color ?? undefined }}>
-                  <Symbol name={name as SymbolName} className="h-4.5 w-4.5" />
-                </span>
-              </button>
-            ))}
-            {/* A Lucide symbol chosen earlier stays in sight among the own ones. */}
-            {icon && isLucide(icon) && !found.includes(icon) && (
-              <button type="button" aria-pressed aria-label={icon.slice(2).replace(/-/g, ' ')} title={icon.slice(2)} className={choice(true)}>
-                <span style={{ color: color ?? undefined }}>
-                  <LookIcon name={icon} className="h-4.5 w-4.5" />
-                </span>
-              </button>
-            )}
-          </div>
-          <div className="mt-3 flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <SearchField
-                value={query}
-                onValue={setQuery}
-                label={t('looks.searchLabel')}
-                placeholder={t('looks.search', { count: lucide ? Object.keys(lucide).length : 1800 })}
-              />
-            </div>
-            {!query.trim() && (
-              <button type="button" onClick={() => setAll((value) => !value)} className="shrink-0 rounded-full border border-ink-700 px-3 py-1 text-xs text-mist-300 hover:bg-ink-850">
-                {all ? t('looks.fewer') : t('looks.all')}
-              </button>
-            )}
-          </div>
-          {query.trim() && lucide && found.length === 0 && <p className="mt-2 text-xs text-mist-500">{t('looks.none')}</p>}
-          {found.length > 0 && (
-            <div className="nn-scroll mt-2 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto" data-testid="look-found">
-              {found.map((name) => (
-                <button key={name} type="button" aria-pressed={icon === name} aria-label={name.slice(2).replace(/-/g, ' ')} title={name.slice(2)} onClick={() => onIcon(name)} className={choice(icon === name)}>
-                  <span style={{ color: color ?? undefined }}>
-                    <LookIcon name={name} className="h-4.5 w-4.5" />
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="mt-2 text-[11px] text-mist-600">{t('looks.lucide')}</p>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-xs text-mist-500">{t('looks.color')}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={color === null} onClick={() => onColor(null)} className={choice(color === null) + ' w-auto px-2.5 text-xs text-mist-400'}>
-              {t('looks.automatic')}
-            </button>
-            {choices.colors.map((value, index) => (
-              <button key={value} type="button" aria-pressed={color === value} aria-label={t(`looks.colors.${index}`)} title={t(`looks.colors.${index}`)} onClick={() => onColor(value)} className={choice(color === value)}>
-                <span className="h-4 w-4 rounded-full" style={{ background: value }} />
-              </button>
-            ))}
-          </div>
-        </fieldset>
-    </>
+    <SymbolColorDialog
+      value={{ symbol: now?.icon ?? '', color: now?.color ?? '' }}
+      title={t('looks.title', { name })}
+      name={name}
+      colors={colors.choices}
+      none
+      noSymbol
+      fallback="folder"
+      recentKey={colors.recentKey}
+      busy={busy}
+      error={problem ? errorText(problem) : undefined}
+      onSave={(look) => void save(look)}
+      onClose={onClose}
+      testId="look-dialog"
+    />
   )
 }
 

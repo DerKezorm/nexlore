@@ -110,6 +110,10 @@ def init_db() -> None:
             table_index.create(engine, checkfirst=True)
     # The rights by the names of the shared module teilen (1.20.0): ``write`` is ``edit``.
     rename_rights(engine, backup=True)
+    # The symbols of spaces and folders by the lucide names of the kit's catalogue (1.22.0), once, a backup first.
+    from .services import backups, symbols
+
+    symbols.migrate(engine, lambda: backups.create(kind=backups.UPDATE, note="before renaming the symbols to lucide"))
     # What the shared account module needs of a database of an older version (only adding).
     from .services import konten_wanderung
 

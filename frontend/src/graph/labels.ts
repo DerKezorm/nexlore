@@ -3,7 +3,7 @@
  * placed is left out. A grid of cells keeps the overlap check quick when a few thousand notes are in view.
  */
 
-import { lucidePaths } from '../lib/lucide'
+import { symbolPaths } from '../lib/symbolPaths'
 import { SYMBOLS, type SymbolName } from '../lib/symbols'
 
 export type LabelItem = {
@@ -25,7 +25,8 @@ export type LabelItem = {
   halo?: boolean
   /** Wider than this, the text breaks into lines (at " · " first, then at spaces). */
   maxWidth?: number
-  /** A symbol of `lib/symbols` drawn above the text (a space or folder with one chosen by hand). */
+  /** A symbol drawn above the text: one of the kit's catalogue (a space or folder with one chosen by hand), else one of
+   * `lib/symbols` (nexlore's own marks: the templates, a tag, the recent ones). */
   icon?: string | null
   /** Its colour: the space's or folder's, where the text may be in another. */
   iconColor?: string
@@ -67,10 +68,12 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: numb
   return lines.slice(0, 3)
 }
 
-/** The paths of a symbol, own or Lucide (once its data is loaded; until then no symbol is drawn). */
+/** The paths of a symbol: the kit's catalogue first (what a space or folder carries), else nexlore's own marks. */
 function iconPaths(name: string): { d: string; fill?: boolean }[] | undefined {
+  const catalogue = symbolPaths(name)
+  if (catalogue) return catalogue.map((d) => ({ d }))
   if (name in SYMBOLS) return SYMBOLS[name as SymbolName] as { d: string; fill?: boolean }[]
-  return lucidePaths(name)?.map((d) => ({ d }))
+  return undefined
 }
 
 /** Draws the labels that fit and returns how many were drawn. */

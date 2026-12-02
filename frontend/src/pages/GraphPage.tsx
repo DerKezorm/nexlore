@@ -19,7 +19,7 @@ import { Atlas, chooseSpace, type AtlasData, type Style } from '../graph/atlas'
 import { AtlasView, type AtlasHandle } from '../graph/AtlasView'
 import { folderColor, mapColours, slotColor, spaceColor } from '../graph/palette'
 import { homeSpace } from '../lib/everyday'
-import { lookOf } from '../lib/looks'
+import { lookOf, ownMark } from '../lib/looks'
 import { formatDate } from '../lib/markdown'
 import { askNewNote } from '../lib/newNote'
 import { useThemeVersion } from '../lib/theme'
@@ -566,7 +566,7 @@ export function GraphPage() {
                     <li key={island.index}>
                       <button type="button" onClick={() => view.current?.flyToItem(island.index)} className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-ink-800" data-testid="atlas-island">
                         <span className="flex w-5 shrink-0 justify-center" style={{ color: island.color }}>
-                          <LookIcon name={island.icon ?? 'folder'} className="h-4 w-4" />
+                          <LookIcon name={island.icon} fallback={ownMark(island.icon)} className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-mist-100">{island.name}</span>
                         <span className="text-xs font-medium text-mist-300 tabular-nums">{island.count}</span>

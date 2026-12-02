@@ -300,8 +300,14 @@ def test_waiting_requests_are_limited(world: World) -> None:
 
 def test_a_space_made_over_mcp_is_managed_by_the_account_and_seen_by_a_limited_key(world: World) -> None:
     token = world.key("write")
-    made = value(call(token, "create_space", name="Polizei - ZA31", icon="l:shield", color="#38bdf8"))
+    made = value(call(token, "create_space", name="Polizei - ZA31", icon="shield", color="#38BDF8"))
     assert made == {"space": "Polizei - ZA31", "role": "manage"}
+    assert world.anna.get("/api/looks").json()["looks"]["Polizei - ZA31"][""] == {"icon": "shield", "color": "#38bdf8"}
+    # Since 1.22.0 lucide names of the catalogue and any #rrggbb, nothing else.
+    for wrong in ({"icon": "l:shield"}, {"icon": "skull"}, {"color": "blue"}):
+        assert call(token, "create_space", name="Nope", **wrong)["isError"], wrong
+    # Refused before anything is made: no space without its look.
+    assert "Nope" not in [space["name"] for space in world.anna.get("/api/spaces").json()]
     spaces = {space["name"]: space["role"] for space in world.anna.get("/api/spaces").json()}
     assert spaces["Polizei - ZA31"] == "manage"
     looks = world.anna.get("/api/looks").json()

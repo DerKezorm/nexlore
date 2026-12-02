@@ -60,6 +60,7 @@ from ..services import (
     rights,
     settings_service,
     spaceopts,
+    symbols,
     vault,
 )
 from ..services.devices import Caller
@@ -84,9 +85,10 @@ router = APIRouter(prefix="/api/app/1", tags=["app"])
 #: ``avatars`` (1.18.0): ``GET avatars/{id}?v=<account.avatar>``; ``folder_looks`` (1.18.0): ``spaces[].folders``;
 #: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``; ``shares`` (1.20.0): the dialog "Share" of a space under
 #: ``sharing/…``, the shared module teilen (``routers/sharing.py``); ``immich``: "Aus Immich" under ``immich/…``, the
-#: shared module immich (``routers/immich.py``; connecting only in the browser).
+#: shared module immich (``routers/immich.py``; connecting only in the browser); ``lucide_symbols`` (1.22.0): the
+#: symbols of spaces and folders as lucide names for an app that sends ``X-Nex-Symbols: lucide`` (``services/symbols``).
 FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas", "shares",
-            "immich"]
+            "immich", symbols.FEATURE]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.
@@ -293,7 +295,8 @@ class FolderLook(BaseModel):
     path: str
     #: ``#rrggbb`` or None. A colour holds for the folder and what lies in it, unless a folder below has one of its own.
     color: str | None = None
-    #: A symbol's name (``l:<name>`` for one of Lucide) or None; it holds for the folder itself only.
+    #: A symbol's lucide name of the kit's catalogue (``house``) or None, for an app that says ``X-Nex-Symbols: lucide``
+    #: (``lucide_symbols``, 1.22.0); for any other ``l:<name>`` as before. It holds for the folder itself only.
     icon: str | None = None
 
 
@@ -304,7 +307,7 @@ class SpaceOut(BaseModel):
     role: str
     #: ``#rrggbb`` or None.
     color: str | None = None
-    #: A symbol's name (``l:<name>`` for one of Lucide) or None.
+    #: A symbol's name or None, as ``FolderLook.icon``.
     icon: str | None = None
     #: The space's managers leave the attachment folders out of the folder listings (issue #17).
     hide_attachments: bool = False
@@ -335,7 +338,9 @@ class MeOut(BaseModel):
     uploaded_name: str = attachments.UPLOADED_DEFAULT
 
 
-def _spaces(found: Caller) -> list[SpaceOut]:
+def _spaces(found: Caller, request: Request) -> list[SpaceOut]:
+    # The symbols as lucide names for an app that reads them, else as the app of before 1.22.0 knows them.
+    icon = (lambda name: name) if symbols.speaks_lucide(request.headers) else symbols.to_old_app
     listed = vault_routes.spaces(found.account)
     with SessionLocal() as db:
         seen = looks.of_spaces(db, {space.id for space in listed})
@@ -345,13 +350,13 @@ def _spaces(found: Caller) -> list[SpaceOut]:
     for space in listed:
         looks_here = seen.get(space.name, {})
         look = looks_here.get("", {})
-        folders = [FolderLook(path=path, color=value.get("color"), icon=value.get("icon"))
+        folders = [FolderLook(path=path, color=value.get("color"), icon=icon(value.get("icon")))
                    for path, value in sorted(looks_here.items()) if path]
         opts = options.get(space.id, spaceopts.DEFAULTS)
         out.append(SpaceOut(
             # ``write`` as 1.19.0 said it: the published app decodes read/write/manage, anything else as read.
             id=space.id, name=space.name, role=rights.former_role(space.role) or space.role, color=look.get("color"),
-            icon=look.get("icon"),
+            icon=icon(look.get("icon")),
             hide_attachments=space.hide_attachments, daily_folder=opts["daily_folder"],
             daily_format=opts["daily_format"] or spaceopts.DEFAULTS["daily_format"],
             daily_template=opts["daily_template"], template_folder=opts["template_folder"], folders=folders,
@@ -360,7 +365,7 @@ def _spaces(found: Caller) -> list[SpaceOut]:
 
 
 @router.get("/me", response_model=MeOut, summary="The account, this device, the spaces it reads, what is offered")
-def me(found: Device) -> MeOut:
+def me(found: Device, request: Request) -> MeOut:
     account = found.account
     return MeOut(
         version=__version__,
@@ -368,7 +373,7 @@ def me(found: Device) -> MeOut:
                           operator=account.role == OPERATOR,
                           avatar=account.avatar_at.isoformat() if account.avatar_at else ""),
         device=MeDevice(id=found.device_id, name=found.device_name),
-        spaces=_spaces(found),
+        spaces=_spaces(found, request),
         features=FEATURES,
         attachment_folder=attachments.folder_name(),
         pasted_name=attachments.pasted_pattern(),
@@ -489,11 +494,12 @@ class ChangesOut(BaseModel):
 @router.get("/changes", response_model=ChangesOut, summary="What changed since a cursor; 0 is the whole vault")
 def changes(
     found: Device,
+    request: Request,
     since: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=1000)] = 500,
 ) -> ChangesOut:
     _not_scanning()
-    spaces = _spaces(found)
+    spaces = _spaces(found, request)
     readable = readable_spaces(found.account)
     with SessionLocal() as db:
         # ``last`` first: everything numbered up to it is committed, so nothing below it can still come.

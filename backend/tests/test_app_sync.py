@@ -348,9 +348,9 @@ def test_me_and_changes_carry_the_looks_of_the_folders_as_the_web_shows_them(wor
     """1.18.0: the folders' symbols and colours beside the space's own, only of spaces the device may read."""
     (world.vault / "Garden" / "Beds" / "Herbs").mkdir(parents=True)
     (world.vault / "Secret" / "Hidden").mkdir()
-    for owner, path, icon, color in ((world.anna, "Garden", "home", "#2dd4bf"),
+    for owner, path, icon, color in ((world.anna, "Garden", "house", "#2dd4bf"),
                                      (world.anna, "Garden/Beds", "leaf", "#a3e635"),
-                                     (world.anna, "Garden/Beds/Herbs", "l:sprout", None),
+                                     (world.anna, "Garden/Beds/Herbs", "trash-2", None),
                                      (world.bob, "Secret/Hidden", "lock", "#fb7185")):
         answer = owner.put("/api/looks", json={"path": path, "icon": icon, "color": color})
         assert answer.status_code == 204, answer.text
@@ -358,19 +358,42 @@ def test_me_and_changes_carry_the_looks_of_the_folders_as_the_web_shows_them(wor
     def folders(answer: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
         return {space["name"]: space["folders"] for space in answer["spaces"]}
 
-    want = {"Garden": [{"path": "Beds", "icon": "leaf", "color": "#a3e635"},
-                       {"path": "Beds/Herbs", "icon": "l:sprout", "color": None}],
+    # The app of before 1.22.0 (no X-Nex-Symbols): ``l:`` and the name its table draws (``trash-2`` is ``l:trash``).
+    want = {"Garden": [{"path": "Beds", "icon": "l:leaf", "color": "#a3e635"},
+                       {"path": "Beds/Herbs", "icon": "l:trash", "color": None}],
             "Shared": []}
     me = world.get("/api/app/1/me").json()
     assert folders(me) == want
     assert folders(world.changes(world.last())) == want
     garden = next(space for space in me["spaces"] if space["name"] == "Garden")
-    assert (garden["icon"], garden["color"]) == ("home", "#2dd4bf")
+    assert (garden["icon"], garden["color"]) == ("l:house", "#2dd4bf")
     assert "folder_looks" in me["features"]
     # Taken back: gone from the list.
     assert world.anna.put("/api/looks", json={"path": "Garden/Beds", "icon": None, "color": None}).status_code == 204
     assert folders(world.get("/api/app/1/me").json())["Garden"] == [
-        {"path": "Beds/Herbs", "icon": "l:sprout", "color": None}]
+        {"path": "Beds/Herbs", "icon": "l:trash", "color": None}]
+
+
+def test_an_app_that_reads_lucide_names_gets_them_as_stored(world: World) -> None:
+    """1.22.0: ``X-Nex-Symbols: lucide`` (``hello`` and ``me`` name ``lucide_symbols``) gives the names of the kit's
+    catalogue, in ``me`` and ``changes`` alike; none stays none."""
+    (world.vault / "Garden" / "Beds").mkdir(parents=True, exist_ok=True)
+    assert world.anna.put("/api/looks", json={"path": "Garden", "icon": "house", "color": "#2dd4bf"}).status_code == 204
+    assert world.anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "trash-2"}).status_code == 204
+    assert world.anna.put("/api/looks", json={"path": "Secret", "color": "#fb7185"}).status_code == 404
+    lucide = {**bearer(world.key), "X-Nex-Symbols": "Lucide "}
+    me = world.phone.get("/api/app/1/me", headers=lucide).json()
+    changes = world.phone.get("/api/app/1/changes", params={"since": world.last()}, headers=lucide).json()
+    for answer in (me, changes):
+        garden = next(space for space in answer["spaces"] if space["name"] == "Garden")
+        assert (garden["icon"], garden["folders"]) == ("house", [{"path": "Beds", "icon": "trash-2", "color": None}])
+        shared = next(space for space in answer["spaces"] if space["name"] == "Shared")
+        assert shared["icon"] is None
+    assert "lucide_symbols" in me["features"]
+    assert "lucide_symbols" in world.phone.get("/api/app/1/hello").json()["features"]
+    # Any other value of the header is the app of before.
+    other = world.phone.get("/api/app/1/me", headers={**bearer(world.key), "X-Nex-Symbols": "nexlore"}).json()
+    assert next(space for space in other["spaces"] if space["name"] == "Garden")["icon"] == "l:house"
 
 
 def test_a_device_gets_the_profile_pictures_its_account_may_see(world: World) -> None:

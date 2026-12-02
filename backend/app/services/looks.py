@@ -7,28 +7,21 @@ one of its own; a symbol only for the folder itself. Moving a folder takes both 
 
 from __future__ import annotations
 
-from pathlib import Path
+import re
 
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import Look, Space
+from . import symbols
 
-#: The symbols one may choose; the interface draws them (`Symbol.tsx`), the server only knows their names.
-ICONS = (
-    "folder", "book", "server", "cooking", "travel", "tool", "star", "heart", "home", "work", "code", "music",
-    "image", "calendar", "idea", "users", "money", "health", "school", "archive", "lock", "globe", "leaf", "template",
-)
-#: Every symbol of Lucide (ISC licence), stored as "l:<name>"; the list comes with the interface's data
-#: (``frontend/scripts/icons.mjs`` writes both). The own symbols above stay what they were.
-LUCIDE = frozenset(
-    "l:" + name for name in (Path(__file__).with_name("lucide_names.txt").read_text(encoding="utf-8").split()) if name
-)
-#: The colours one may choose: the map's palette and a grey.
+#: The fixed colours of the choice: the map's palette and a grey. Since 1.22.0 any colour of one's own as ``#rrggbb``
+#: goes too (the kit's ``ColorField``); stored in lower case.
 COLORS = (
     "#2dd4bf", "#a78bfa", "#fbbf24", "#fb7185", "#38bdf8", "#a3e635", "#fb923c", "#f472b6", "#34d399", "#818cf8",
     "#9a9aa8",
 )
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 class LookError(ValueError):
@@ -51,12 +44,16 @@ def of_spaces(db: Session, space_ids: set[int]) -> dict[str, dict[str, dict[str,
 
 
 def put(db: Session, space_id: int, folder: str, icon: str | None, color: str | None) -> None:
-    """Sets both at once; neither means the look goes back to what nexlore works out."""
-    if icon is not None and icon not in ICONS and icon not in LUCIDE:
-        raise LookError("unknown symbol")
-    if color is not None and color not in COLORS:
-        raise LookError("unknown colour")
+    """Sets both at once; neither means the look goes back to what nexlore works out. A symbol is a lucide name of the
+    kit's catalogue (``symbols``), one sent in the names of before 1.22.0 is taken as it meant; the symbol it already
+    has may stay even if the catalogue lacks it (a lucide name moved from before). A colour is ``#rrggbb``."""
+    icon = symbols.from_client(icon) if icon else None
+    color = color.lower() if color else None
     row = db.scalar(select(Look).where(Look.space_id == space_id, Look.folder == folder))
+    if icon is not None and icon not in symbols.CATALOGUE and (row is None or row.icon != icon):
+        raise LookError("unknown symbol")
+    if color is not None and not HEX.fullmatch(color):
+        raise LookError("unknown colour")
     if icon is None and color is None:
         if row is not None:
             db.delete(row)

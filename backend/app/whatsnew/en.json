@@ -860,5 +860,31 @@
       "The operator takes the right “Immich allowed” from single accounts under Settings › Server › Accounts; from the start everybody may once Immich is allowed.",
       "The iPhone app can use the same routes (`/api/app/1/immich`, feature `immich`); connecting happens in the browser."
     ]
+  },
+  "1.22.0": {
+    "lead": "You now choose the symbols and colours of spaces and folders as in every nex app: from one shared list, searched in English and German, with a colour of your own as #rrggbb.",
+    "sections": [
+      {
+        "title": "One window for symbol and colour",
+        "where": "Sidebar › right-click a space or folder › Symbol and colour …",
+        "body": "On top you see how the folder will look, below the colours and the symbols in 18 groups. The search finds \"bike\" as well as \"Fahrrad\", also when only begun. Nothing is kept before \"Save\". \"No symbol\" and \"No colour\" give mark and colour back to nexlore, so the templates folder gets its own mark again, for instance."
+      },
+      {
+        "title": "Colours of your own",
+        "where": "Symbol and colour … › Own colour",
+        "body": "Beside the fixed colours of the map you take any colour from the colour picker or as #rrggbb. The own colours you used last stand in the row next time."
+      },
+      {
+        "title": "Your symbols move along",
+        "where": "At the first start of 1.22.0",
+        "body": "nexlore offered 24 marks of its own and all of Lucide's 1,900 or so symbols. Now these are the 272 symbols every nex app offers. At the first start nexlore renames the stored names once, after a backup: an own mark becomes the symbol that means the same, a Lucide symbol keeps its name. If one is not in the list, the sidebar shows nexlore's mark again until you choose a new one."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The same choice stands in the window \"New space\".",
+      "The symbols come with the page and nothing is loaded later: the list of Lucide symbols (almost half a megabyte) is gone.",
+      "For operators: `/api/app/1` names the symbols as lucide names when the app sends `X-Nex-Symbols: lucide` (feature `lucide_symbols`), otherwise as `l:` and the name as before. MCP `create_space` takes a name of the list and a colour as #rrggbb."
+    ]
   }
 }

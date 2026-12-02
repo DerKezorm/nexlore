@@ -21,7 +21,8 @@ type Store = {
   spaces: Space[]
   /** Symbols and colours chosen by hand for spaces and folders, and what there is to choose from. */
   looks: Looks
-  choices: { icons: string[]; colors: string[] }
+  /** The fixed colours of a space or folder, as the server lists them; the symbols are the kit's catalogue. */
+  choices: { colors: string[] }
   /** The own favorites, at the top of the sidebar. */
   favorites: Favorite[]
   /** A note or folder a favorite or not any more; the list follows. */
@@ -43,7 +44,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [spaces, setSpaces] = useState<Space[]>([])
   const [looks, setLooks] = useState<Looks>({})
-  const [choices, setChoices] = useState<{ icons: string[]; colors: string[] }>({ icons: [], colors: [] })
+  const [choices, setChoices] = useState<{ colors: string[] }>({ colors: [] })
   const [favorites, setFavorites] = useState<Favorite[]>([])
   const [generation, setGeneration] = useState(0)
   const loading = useRef<Promise<void> | null>(null)
@@ -61,7 +62,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (favored) setFavorites(favored)
         if (looked) {
           setLooks(looked.looks)
-          setChoices({ icons: looked.icons, colors: looked.colors })
+          setChoices({ colors: looked.colors })
         }
         setGeneration((value) => value + 1)
         setError(null)

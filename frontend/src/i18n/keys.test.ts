@@ -39,9 +39,8 @@ describe('translation keys used in the code', () => {
         .flatMap((area) => [`settings.areas.${area}.title`, `settings.areas.${area}.text`]),
       ...['account', 'server'].map((group) => `settings.groups.${group}`),
       ...['pending', 'saving', 'saved', 'failed', 'refreshed'].map((state) => `note.save.${state}`),
-      // The symbols and colours to choose for a space or folder, as the server lists them (services/looks.py).
-      ...['folder', 'book', 'server', 'cooking', 'travel', 'tool', 'star', 'heart', 'home', 'work', 'code', 'music', 'image',
-        'calendar', 'idea', 'users', 'money', 'health', 'school', 'archive', 'lock', 'globe', 'leaf', 'template'].map((icon) => `looks.icons.${icon}`),
+      // The fixed colours to choose for a space or folder, as the server lists them (services/looks.py); the symbols
+      // are the kit's catalogue with the kit's words (ui 1.7.0).
       ...Array.from({ length: 11 }, (_, index) => `looks.colors.${index}`),
       // The editor's slash menu, the kinds of a property, the choices in the comparison.
       ...[

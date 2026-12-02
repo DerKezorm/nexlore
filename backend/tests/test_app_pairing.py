@@ -190,7 +190,8 @@ def test_me_names_the_account_the_device_and_the_spaces_it_reads(world: dict[str
     assert set(body["features"]) >= {"changes", "batch", "files", "wait", "base"}
     spaces = {space["name"]: space for space in body["spaces"]}
     assert set(spaces) == {"Garden", "Shared"}
-    assert spaces["Garden"]["icon"] == "leaf" and spaces["Garden"]["color"] == "#a3e635"
+    # The app of before 1.22.0: ``l:`` and the lucide name (``test_app_sync`` has the app that reads lucide names).
+    assert spaces["Garden"]["icon"] == "l:leaf" and spaces["Garden"]["color"] == "#a3e635"
     assert spaces["Garden"]["role"] == "manage" and spaces["Shared"]["role"] == "read"
     assert isinstance(spaces["Garden"]["id"], int)
     assert set(spaces["Garden"]) >= {"id", "name", "role", "color", "icon"}

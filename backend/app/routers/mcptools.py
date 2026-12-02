@@ -26,7 +26,7 @@ from sqlalchemy import select
 from ..db import SessionLocal
 from ..deps import need
 from ..models import MANAGE, READ, WRITE, McpKey, Space
-from ..services import attachments, looks, paths, rights
+from ..services import attachments, paths, rights, symbols
 from ..services.mcp import Caller
 from ..services.vault import Actor
 from . import attachments as attachments_routes
@@ -556,13 +556,13 @@ EXTRA_TOOLS: list[dict[str, Any]] = [
         "create_space",
         "change",
         "write",
-        "Make a new space; you manage it, as with the button 'New space'. Optional: a symbol ('l:' and a Lucide "
-            "name, like 'l:shield') and one of the colours of nexlore.",
+        "Make a new space; you manage it, as with the button 'New space'. Optional: a symbol (a lucide name of "
+            "nex's catalogue, like 'shield' or 'book-open') and a colour as #rrggbb.",
         _schema(
             ["name"],
             name={"type": "string", "maxLength": 255},
-            icon={"type": "string", "maxLength": 80},
-            color={"enum": list(looks.COLORS)},
+            icon={"enum": list(symbols.SYMBOLS)},
+            color={"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
         ),
         create_space,
     ),

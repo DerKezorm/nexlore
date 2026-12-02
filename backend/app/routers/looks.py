@@ -13,7 +13,7 @@ from ..db import SessionLocal
 from ..deps import Account, need, readable_spaces
 from ..errors import error
 from ..models import WRITE, Space
-from ..services import looks, paths
+from ..services import looks, paths, symbols
 
 router = APIRouter(prefix="/api", tags=["looks"])
 
@@ -22,7 +22,8 @@ router = APIRouter(prefix="/api", tags=["looks"])
 def all_looks(account: Account) -> dict[str, Any]:
     with SessionLocal() as db:
         found = looks.of_spaces(db, readable_spaces(account))
-    return {"looks": found, "icons": list(looks.ICONS), "colors": list(looks.COLORS)}
+    # The symbols are the kit's catalogue (lucide names, since 1.22.0); the colours the fixed ones, an own #rrggbb too.
+    return {"looks": found, "icons": list(symbols.SYMBOLS), "colors": list(looks.COLORS)}
 
 
 class LookIn(BaseModel):

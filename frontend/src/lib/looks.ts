@@ -4,8 +4,9 @@
  * for the folder itself. The colour of a space is its own and does not pass to its folders.
  */
 import type { Looks } from '../api/client'
+import { SYMBOLS, type SymbolName } from './symbols'
 
-/** `icon`: an own symbol (`symbols.ts`) or a Lucide one ("l:<name>", `lucide.ts`). */
+/** `icon`: a lucide name of the kit's catalogue (since 1.22.0); `color` `#rrggbb`. */
 export type LookShown = { icon: string | null; color: string | null }
 
 /** What a space or folder (a vault path) looks like by hand; null where nexlore's own holds. */
@@ -19,4 +20,9 @@ export function lookOf(looks: Looks, path: string): LookShown {
     if (color) return { icon, color }
   }
   return { icon, color: null }
+}
+
+/** The own mark for a name that is no symbol of the catalogue: nexlore's own (`template`, `sparkle`), else the folder. */
+export function ownMark(name: string | null | undefined): SymbolName {
+  return name && name in SYMBOLS ? (name as SymbolName) : 'folder'
 }

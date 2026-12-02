@@ -39,8 +39,8 @@ def looks_of(client: TestClient) -> dict:
 def test_a_writer_sets_symbol_and_colour_and_every_reader_sees_them(people: tuple[TestClient, TestClient, TestClient]) -> None:
     anna, bob, carl = people
     assert anna.put("/api/looks", json={"path": "Garden", "icon": "leaf", "color": "#a3e635"}).status_code == 204
-    assert anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "home", "color": None}).status_code == 204
-    expected = {"": {"icon": "leaf", "color": "#a3e635"}, "Beds": {"icon": "home", "color": None}}
+    assert anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "house", "color": None}).status_code == 204
+    expected = {"": {"icon": "leaf", "color": "#a3e635"}, "Beds": {"icon": "house", "color": None}}
     assert looks_of(anna)["Garden"] == expected
     assert looks_of(bob)["Garden"] == expected
     # Not even the name of the space reaches somebody outside it.
@@ -48,6 +48,7 @@ def test_a_writer_sets_symbol_and_colour_and_every_reader_sees_them(people: tupl
     # The choice comes with the lists to choose from.
     listed = anna.get("/api/looks").json()
     assert "leaf" in listed["icons"] and "#a3e635" in listed["colors"]
+    assert len(listed["icons"]) == 272 and "l:car" not in listed["icons"]
 
 
 def test_reading_is_not_enough_to_change_them_and_a_stranger_finds_nothing(people: tuple[TestClient, TestClient, TestClient]) -> None:
@@ -59,15 +60,18 @@ def test_reading_is_not_enough_to_change_them_and_a_stranger_finds_nothing(peopl
 
 def test_only_known_symbols_and_colours_and_only_folders_that_are_there(people: tuple[TestClient, TestClient, TestClient]) -> None:
     anna, _, _ = people
+    # Since 1.22.0 the kit's catalogue by lucide names, and only those: a lucide name it lacks neither.
     assert anna.put("/api/looks", json={"path": "Garden", "icon": "skull"}).status_code == 422
-    # Every Lucide symbol by its name with "l:", and only those.
-    assert anna.put("/api/looks", json={"path": "Garden", "icon": "l:car"}).status_code == 204
-    assert looks_of(anna)["Garden"][""]["icon"] == "l:car"
+    assert anna.put("/api/looks", json={"path": "Garden", "icon": "car"}).status_code == 204
+    assert looks_of(anna)["Garden"][""]["icon"] == "car"
+    assert anna.put("/api/looks", json={"path": "Garden", "icon": "test-tube-diagonal"}).status_code == 204
     assert anna.put("/api/looks", json={"path": "Garden", "icon": "l:no-such-symbol"}).status_code == 422
-    # The longest name there is.
-    assert anna.put("/api/looks", json={"path": "Garden", "icon": "l:triangles-centerline-dashed-horizontal"}).status_code == 204
     assert anna.put("/api/looks", json={"path": "Garden", "icon": "l:"}).status_code == 422
-    assert anna.put("/api/looks", json={"path": "Garden", "color": "red"}).status_code == 422
+    # A colour of one's own as #rrggbb, kept in lower case; nothing else.
+    for wrong in ("red", "#abc", "#abcdeg", "#2dd4bf0"):
+        assert anna.put("/api/looks", json={"path": "Garden", "color": wrong}).status_code == 422, wrong
+    assert anna.put("/api/looks", json={"path": "Garden", "icon": "car", "color": "#12AB9f"}).status_code == 204
+    assert looks_of(anna)["Garden"][""] == {"icon": "car", "color": "#12ab9f"}
     assert anna.put("/api/looks", json={"path": "Garden/Nowhere", "icon": "star"}).status_code == 404
     # A note is no folder: it has no look of its own.
     assert anna.post("/api/notes", json={"folder": "Garden", "title": "Seeds"}).status_code == 201
@@ -84,16 +88,44 @@ def test_they_follow_a_folder_that_moves_and_go_with_one_in_the_trash(people: tu
     # A neighbour whose name starts like the folder that moves: it stays where it is.
     assert anna.post("/api/folders", json={"parent": "Garden", "name": "Bedside"}).status_code == 201
     anna.put("/api/looks", json={"path": "Garden/Bedside", "icon": "star"})
-    anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "home"})
+    anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "house"})
     anna.put("/api/looks", json={"path": "Garden/Beds/Roses", "icon": "heart", "color": "#fb7185"})
-    anna.put("/api/looks", json={"path": "Garden/Sheds", "icon": "tool"})
+    anna.put("/api/looks", json={"path": "Garden/Sheds", "icon": "wrench"})
     assert anna.post("/api/move", json={"source": "Garden/Beds", "destination": "Garden/Plots"}).status_code == 200
     assert looks_of(anna)["Garden"] == {
-        "Plots": {"icon": "home", "color": None},
+        "Plots": {"icon": "house", "color": None},
         "Plots/Roses": {"icon": "heart", "color": "#fb7185"},
-        "Sheds": {"icon": "tool", "color": None},
+        "Sheds": {"icon": "wrench", "color": None},
         "Bedside": {"icon": "star", "color": None},
     }
     assert anna.delete("/api/files", params={"path": "Garden/Plots"}).status_code == 200
     assert anna.delete("/api/files", params={"path": "Garden/Bed"}).status_code == 404
-    assert looks_of(anna)["Garden"] == {"Sheds": {"icon": "tool", "color": None}, "Bedside": {"icon": "star", "color": None}}
+    assert looks_of(anna)["Garden"] == {"Sheds": {"icon": "wrench", "color": None}, "Bedside": {"icon": "star", "color": None}}
+
+
+def test_a_page_of_before_sends_its_names_and_they_arrive_as_it_meant_them(people: tuple[TestClient, TestClient, TestClient]) -> None:
+    """1.22.0: a tab still open on the page of 1.21 sends ``l:<name>`` and the own names; ``book`` is the lucide name."""
+    anna, _, _ = people
+    for sent, stored in (("home", "house"), ("idea", "lightbulb"), ("template", "file-text"), ("l:server", "server"),
+                         ("l:scan-box", "scan"), ("book", "book"), ("folder", "folder")):
+        assert anna.put("/api/looks", json={"path": "Garden", "icon": sent}).status_code == 204, sent
+        assert looks_of(anna)["Garden"][""]["icon"] == stored, sent
+
+
+def test_a_symbol_moved_from_before_that_the_catalogue_lacks_may_stay(people: tuple[TestClient, TestClient, TestClient]) -> None:
+    """A lucide name of before the catalogue does not hold (``sprout``) stays as it is when only the colour changes;
+    it cannot be chosen anew, not even for the folder beside it."""
+    from sqlalchemy import update
+
+    from app.db import SessionLocal
+    from app.models import Look
+
+    anna, _, _ = people
+    assert anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "leaf"}).status_code == 204
+    with SessionLocal() as db:
+        db.execute(update(Look).values(icon="sprout"))
+        db.commit()
+    assert anna.put("/api/looks", json={"path": "Garden/Beds", "icon": "sprout", "color": "#fbbf24"}).status_code == 204
+    assert looks_of(anna)["Garden"]["Beds"] == {"icon": "sprout", "color": "#fbbf24"}
+    assert anna.put("/api/looks", json={"path": "Garden/Beds/Roses", "icon": "sprout"}).status_code == 422
+    assert anna.put("/api/looks", json={"path": "Garden", "icon": "l:sprout"}).status_code == 422

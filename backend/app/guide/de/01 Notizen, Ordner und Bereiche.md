@@ -12,7 +12,7 @@ Einen neuen Bereich legst du mit dem **+** neben „BEREICHE“ in der Seitenlei
 
 - **Neue Notiz:** der Knopf **Neue Notiz** oben in der Seitenleiste (auf dem Handy das **+** in der Kopfleiste), das **+** neben einem Ordner oder `Alt+N`. Im Dialog wählst du den Ort und auf Wunsch eine Vorlage. Ein langer Druck oder ein Rechtsklick auf **Neue Notiz** öffnet **Schnell erfassen**.
 - **Neuer Ordner, Umbenennen, Verschieben, Löschen:** Rechtsklick auf einen Ordner oder eine Notiz in der Seitenleiste. Auf dem Handy hältst du den Finger kurz darauf.
-- **Symbol und Farbe:** ebenfalls im Rechtsklick-Menü. Die Farbe gilt auch für die Ordner darin, das Symbol erscheint auch auf der Karte.
+- **Symbol und Farbe:** ebenfalls im Rechtsklick-Menü. Die Symbole und Farben sind dieselben wie in den anderen nex-Apps: ein Symbol aus der Liste (Suche auf Deutsch oder Englisch), eine der festen Farben oder eine eigene als `#rrggbb`. Gespeichert wird mit „Speichern“. „Ohne Symbol“ und „Ohne Farbe“ geben es nexlore zurück. Die Farbe gilt auch für die Ordner darin, das Symbol erscheint auch auf der Karte.
 - **Ziehen:** Eine Notiz oder einen Ordner ziehst du in der Seitenleiste auf einen anderen Ordner. Mit den Pfeiltasten wanderst du durch den Baum, `Enter` öffnet.
 - **Wohin Neues kommt:** Neue Notiz, **Heute** und **Schnell erfassen** landen im Bereich der offenen Notiz. Ist keine offen, im Hauptbereich, den du unter **Mein Konto › Notizen** wählst.
 

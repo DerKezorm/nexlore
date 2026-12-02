@@ -1,7 +1,7 @@
 {
   "name": "nexlore-frontend",
   "private": true,
-  "version": "1.21.0",
+  "version": "1.22.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/pdfjs-assets.mjs && vite",
@@ -13,7 +13,6 @@
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "editor-app": "node scripts/editor-app-pack.mjs",
     "test:editor-app": "node scripts/editor-app-pack.mjs && playwright test --config playwright.editor.config.ts",
-    "icons": "node scripts/icons.mjs",
     "pdfjs": "node scripts/pdfjs-assets.mjs"
   },
   "dependencies": {
@@ -61,7 +60,6 @@
     "eslint-plugin-react-refresh": "^0.5.4",
     "globals": "^17.11.0",
     "jsdom": "^29.1.1",
-    "lucide-static": "1.48.0",
     "mdast-util-from-markdown": "^2.0.3",
     "mdast-util-to-markdown": "^2.1.2",
     "micromark-util-types": "^2.0.3",

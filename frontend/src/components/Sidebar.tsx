@@ -31,7 +31,7 @@ import { askVaultAction, copyText, FORGET_EVENT, reveal, REVEAL_EVENT, within } 
 import { usePeople } from '../lib/people'
 import { useAuth } from '../state/auth'
 import { useStore } from '../state/store'
-import { lookOf } from '../lib/looks'
+import { lookOf, ownMark } from '../lib/looks'
 import { LookIcon } from './LookIcon'
 import { TagTree } from './TagTree'
 import { useThemeVersion } from '../lib/theme'
@@ -872,7 +872,7 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
         >
           {row.icon ? (
             <span className="shrink-0" style={{ color: row.color }} data-look={row.icon}>
-              <LookIcon name={row.icon} className="h-3.5 w-3.5" />
+              <LookIcon name={row.icon} fallback={ownMark(row.icon)} className="h-3.5 w-3.5" />
             </span>
           ) : (
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: row.color }} />

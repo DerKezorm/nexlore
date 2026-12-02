@@ -1,6 +1,6 @@
 /** Which bubble names win where they would overlap. */
-import { loadLucide, lucidePaths } from '../lib/lucide'
 import { SYMBOLS } from '../lib/symbols'
+import { symbolPaths, toPath } from '../lib/symbolPaths'
 import { closedLabelPriority, drawLabels } from './labels'
 
 describe('names of closed bubbles', () => {
@@ -41,20 +41,38 @@ describe('a symbol chosen by hand', () => {
     priority: 300, icon, iconColor: '#38bdf8',
   })
 
-  it('is drawn above the name, in the colour of the folder', () => {
+  it('is drawn above the name, in the colour of the folder: a symbol of the kit as lucide-react draws it', () => {
     const { ctx, shapes } = recorder()
     expect(drawLabels(ctx, [label('server')], '#000', 400, 300)).toBe(1)
-    expect(shapes.length).toBeGreaterThan(0)
-    expect(shapes.map((shape) => shape.d)).toEqual((SYMBOLS.server as { d: string }[]).map((path) => path.d))
+    // lucide's server: two rounded rects and two lines, every element as a path.
+    expect(shapes.map((shape) => shape.d)).toEqual(symbolPaths('server'))
+    expect(shapes).toHaveLength(4)
+    expect(shapes[0].d).toMatch(/^M4 2h16a2 2 0 0 1 2 2/)
     expect(new Set(shapes.map((shape) => shape.colour))).toEqual(new Set(['#38bdf8']))
   })
 
-  it('draws a Lucide symbol once its data is there', async () => {
-    const { ctx, shapes } = recorder()
-    await loadLucide()
-    drawLabels(ctx, [label('l:car')], '#000', 400, 300)
-    expect(shapes.map((shape) => shape.d)).toEqual(lucidePaths('l:car'))
-    expect(new Set(shapes.map((shape) => shape.colour))).toEqual(new Set(['#38bdf8']))
+  it("draws nexlore's own marks where the name is none of the catalogue, and nothing for an unknown one", () => {
+    const own = recorder()
+    drawLabels(own.ctx, [label('template')], '#000', 400, 300)
+    expect(own.shapes.map((shape) => shape.d)).toEqual((SYMBOLS.template as { d: string }[]).map((path) => path.d))
+    const unknown = recorder()
+    drawLabels(unknown.ctx, [label('no-such-symbol')], '#000', 400, 300)
+    expect(unknown.shapes).toEqual([])
+    expect(symbolPaths('no-such-symbol')).toBeUndefined()
+    expect(symbolPaths('code-xml')?.length).toBe(3)
+  })
+
+  it('turns every element of lucide into a path', () => {
+    expect(toPath('line', { x1: '1', y1: '2', x2: '3', y2: '4' })).toBe('M1 2L3 4')
+    expect(toPath('polyline', { points: '1 2 3 4 5 6' })).toBe('M1 2L3 4L5 6')
+    expect(toPath('polygon', { points: '1,2 3,4 5,6' })).toBe('M1 2L3 4L5 6Z')
+    expect(toPath('rect', { x: '2', y: '3', width: '10', height: '6' })).toBe('M2 3h10v6h-10Z')
+    expect(toPath('circle', { cx: '12', cy: '12', r: '10' })).toBe('M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0')
+    // Rounded corners: four arcs, and the straight parts between them.
+    const rounded = toPath('rect', { x: '2', y: '2', width: '20', height: '10', rx: '2' })
+    expect(rounded.match(/a2 2 0 0 1/g)).toHaveLength(4)
+    expect(rounded).toContain('h16')
+    expect(() => toPath('text', {})).toThrow()
   })
 
   it('takes room of its own: a name just above it gives way', () => {

@@ -12,7 +12,7 @@ Make a new space with the **+** beside "SPACES" in the sidebar. Whoever manages 
 
 - **New note:** the **New note** button at the top of the sidebar (on a phone the **+** in the header), the **+** beside a folder, or `Alt+N`. The dialog lets you choose the place and, if you like, a template. A long press or a right click on **New note** opens **Quick capture**.
 - **New folder, rename, move, delete:** right-click a folder or a note in the sidebar. On a phone, press and hold it.
-- **Symbol and colour:** in the same menu. The colour holds for the folders inside too; the symbol shows on the map as well.
+- **Symbol and colour:** in the same menu. The symbols and colours are the same as in the other nex apps: a symbol from the list (search in English or German), one of the fixed colours or your own as `#rrggbb`. "Save" keeps it; "No symbol" and "No colour" give it back to nexlore. The colour holds for the folders inside too; the symbol shows on the map as well.
 - **Dragging:** drag a note or a folder in the sidebar onto another folder. The arrow keys walk the tree, `Enter` opens.
 - **Where new things go:** a new note, **Today** and **Quick capture** go into the space of the open note. With none open, into the main space you choose under **My account › Notes**.
 

@@ -860,5 +860,31 @@
       "Der Betreiber nimmt einzelnen Konten das Recht „Immich erlaubt“ unter Einstellungen › Server › Konten; ab Werk dürfen alle, sobald Immich erlaubt ist.",
       "Die iPhone-App kann dieselben Wege nutzen (`/api/app/1/immich`, Fähigkeit `immich`); verbunden wird im Browser."
     ]
+  },
+  "1.22.0": {
+    "lead": "Symbole und Farben von Bereichen und Ordnern wählst du jetzt wie in allen nex-Apps: aus einer gemeinsamen Liste, mit Suche auf Deutsch und Englisch und einer eigenen Farbe als #rrggbb.",
+    "sections": [
+      {
+        "title": "Ein Fenster für Symbol und Farbe",
+        "where": "Seitenleiste › Rechtsklick auf einen Bereich oder Ordner › Symbol und Farbe …",
+        "body": "Oben siehst du, wie der Ordner aussehen wird, darunter die Farben und die Symbole in 18 Gruppen. Die Suche findet „Fahrrad“ wie „bike“, auch angefangen. Gespeichert wird erst mit „Speichern“. „Ohne Symbol“ und „Ohne Farbe“ geben Zeichen und Farbe wieder nexlore zurück, also etwa dem Vorlagenordner sein eigenes Zeichen."
+      },
+      {
+        "title": "Eigene Farben",
+        "where": "Symbol und Farbe … › Eigene Farbe",
+        "body": "Neben den festen Farben der Karte nimmst du jede Farbe aus dem Farbwähler oder als #rrggbb. Die zuletzt benutzten eigenen Farben stehen beim nächsten Mal mit in der Reihe."
+      },
+      {
+        "title": "Deine Symbole ziehen mit um",
+        "where": "Beim ersten Start von 1.22.0",
+        "body": "nexlore bot bisher 24 eigene Zeichen und alle rund 1 900 Symbole von Lucide. Jetzt sind es die 272 Symbole, die jede nex-App anbietet. Beim ersten Start schreibt nexlore die gespeicherten Namen einmal um, nach einer Sicherung: ein eigenes Zeichen wird das Symbol mit derselben Bedeutung, ein Lucide-Symbol behält seinen Namen. Fehlt eines in der Liste, zeigt die Seitenleiste wieder nexlores Zeichen, bis du ein neues wählst."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Wahl steht genauso im Fenster „Neuer Bereich“.",
+      "Die Symbole kommen mit der Seite, nichts wird mehr nachgeladen: die Liste der Lucide-Symbole (fast ein halbes Megabyte) fällt weg.",
+      "Für Betreiber: `/api/app/1` nennt die Symbole als lucide-Namen, wenn die App `X-Nex-Symbols: lucide` sendet (Fähigkeit `lucide_symbols`), sonst wie bisher als `l:` und Name. MCP `create_space` nimmt einen Namen der Liste und eine Farbe als #rrggbb."
+    ]
   }
 }
