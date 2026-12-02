@@ -834,5 +834,31 @@
       "Mails from nexlore come in your account's language. With your profile on “As the browser”, nexlore takes the language of your browser at the last sign-in; an invitation to somebody without an account comes in the language of whoever invites.",
       "A language the operator adds now reaches the shared cards too, such as devices, log, keys and sharing: the template under Settings › Server › General › Languages carries their words."
     ]
+  },
+  "1.21.0": {
+    "lead": "Photos and videos from your Immich now come straight into notes and onto the canvas: copied once, then an ordinary attachment.",
+    "sections": [
+      {
+        "title": "Connect Immich",
+        "where": "Settings › My account › Connections",
+        "body": "The operator enters the one address of their Immich under Server › Connections and allows it. Then you connect with a key of your own from Immich: the link leads straight to its key page, nexlore checks the key at once and says which right is missing. The card shows who you are connected as."
+      },
+      {
+        "title": "From Immich, wherever you insert files",
+        "where": "Note › / › From Immich",
+        "body": "Beside “Picture or file” stands “From Immich”: at `/`, at the toolbar's clip, in the right-click under “Insert” and in the command palette. You choose from the timeline, “New in Immich”, albums or the search, several at once if you like. Videos show their length; what is larger than allowed is greyed out."
+      },
+      {
+        "title": "As if uploaded",
+        "where": "Folder “Attachments”",
+        "body": "Every photo and video comes as the original and lands like an uploaded file in the attachment folder next to the note, under its name in Immich: without place and device, HEIC with a WebP, duplicates linked. The copy stays even when the photo is deleted in Immich."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "On the canvas too: “Immich” in the bar at the bottom or “From Immich …” in the right-click lays each photo as a card in its own shape.",
+      "The operator takes the right “Immich allowed” from single accounts under Settings › Server › Accounts; from the start everybody may once Immich is allowed.",
+      "The iPhone app can use the same routes (`/api/app/1/immich`, feature `immich`); connecting happens in the browser."
+    ]
   }
 }

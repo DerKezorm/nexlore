@@ -834,5 +834,31 @@
       "Mails von nexlore kommen in der Sprache deines Kontos. Steht dein Profil auf „Wie der Browser“, nimmt nexlore die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung an jemanden ohne Konto kommt in der Sprache dessen, der einlädt.",
       "Eine Sprache, die der Betreiber ergänzt, erreicht jetzt auch die gemeinsamen Karten wie Geräte, Log, Schlüssel und Teilen: Die Vorlage unter Einstellungen › Server › Allgemein › Sprachen enthält ihre Wörter."
     ]
+  },
+  "1.21.0": {
+    "lead": "Fotos und Videos aus deinem Immich holst du jetzt direkt in Notizen und auf die Leinwand: einmal kopiert, danach ein ganz normaler Anhang.",
+    "sections": [
+      {
+        "title": "Immich verbinden",
+        "where": "Einstellungen › Mein Konto › Verbindungen",
+        "body": "Der Betreiber trägt unter Server › Verbindungen die eine Adresse seines Immich ein und erlaubt es. Danach verbindest du dich mit einem eigenen Schlüssel aus Immich: Der Link führt direkt auf dessen Schlüsselseite, nexlore prüft den Schlüssel sofort und sagt, welches Recht fehlt. Die Karte zeigt, als wer du verbunden bist."
+      },
+      {
+        "title": "Aus Immich, wo du Dateien einfügst",
+        "where": "Notiz › / › Aus Immich",
+        "body": "Neben „Bild oder Datei“ steht „Aus Immich“: bei `/`, an der Büroklammer der Werkzeugleiste, im Rechtsklick unter „Hinzufügen“ und in der Befehlspalette. Du wählst aus Zeitleiste, „Neu in Immich“, Alben oder Suche, gern mehrere auf einmal. Videos tragen ihre Länge; was größer ist als erlaubt, ist ausgegraut."
+      },
+      {
+        "title": "Wie hochgeladen",
+        "where": "Ordner „Attachments“",
+        "body": "Jedes Foto und Video kommt im Original und landet wie eine hochgeladene Datei im Anhang-Ordner neben der Notiz, unter seinem Namen aus Immich: ohne Ort und Gerät, HEIC mit WebP-Fassung, Doppeltes verlinkt. Die Kopie bleibt, auch wenn das Foto in Immich gelöscht wird."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Auch auf der Leinwand: „Immich“ in der Leiste unten oder „Aus Immich …“ im Rechtsklick legt jedes Foto als Karte in seiner Form ab.",
+      "Der Betreiber nimmt einzelnen Konten das Recht „Immich erlaubt“ unter Einstellungen › Server › Konten; ab Werk dürfen alle, sobald Immich erlaubt ist.",
+      "Die iPhone-App kann dieselben Wege nutzen (`/api/app/1/immich`, Fähigkeit `immich`); verbunden wird im Browser."
+    ]
   }
 }
