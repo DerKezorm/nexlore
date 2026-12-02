@@ -229,7 +229,9 @@ test('without a mail server an address counts at once; the notifications say the
   // No mail went out: there is no server.
   expect(await mails()).toEqual([])
   await own.goto('/account?tab=notify')
-  await expect(own.getByText('The operator has not set up a mail server.')).toBeVisible()
+  // Both mail switches are locked and say why (the share mail has its own switch since teilen 0.1.3).
+  await expect(own.getByText('The operator has not set up a mail server.')).toHaveCount(2)
+  await expect(own.getByText('The operator has not set up a mail server.').first()).toBeVisible()
   await expect(own.getByTestId('notify-mail-fix')).toHaveCount(0)
   // The operator sees the way to the server beside the notifications.
   await page.goto('/account?tab=notify')
