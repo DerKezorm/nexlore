@@ -830,7 +830,9 @@
       "Suchfelder haben ein X zum Leeren, in der Suche, bei den Aufgaben, den Symbolen, beim Zusammenführen und bei der Startnotiz; Escape leert sie auch, und der Cursor bleibt im Feld.",
       "Die iPhone-App kann über dieselben Wege teilen (`/api/app/1/sharing`, Fähigkeit `shares`) und zeigt die Profilbilder aller Konten.",
       "Öffentliche Seiten bleiben, wie sie sind. `/api/v1/spaces` nennt zum Recht `role` neu `level` mit den neuen Namen.",
-      "In den Rechten der KI-Programme heißen die Werkzeuge zum Teilen jetzt „Bereich teilen“ und „Nicht mehr teilen oder verlassen“; ihre Namen für Programme bleiben."
+      "In den Rechten der KI-Programme heißen die Werkzeuge zum Teilen jetzt „Bereich teilen“ und „Nicht mehr teilen oder verlassen“; ihre Namen für Programme bleiben.",
+      "Mails von nexlore kommen in der Sprache deines Kontos. Steht dein Profil auf „Wie der Browser“, nimmt nexlore die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung an jemanden ohne Konto kommt in der Sprache dessen, der einlädt.",
+      "Eine Sprache, die der Betreiber ergänzt, erreicht jetzt auch die gemeinsamen Karten wie Geräte, Log, Schlüssel und Teilen: Die Vorlage unter Einstellungen › Server › Allgemein › Sprachen enthält ihre Wörter."
     ]
   }
 }

@@ -830,7 +830,9 @@
       "Search fields have an X that empties them, in the search, the tasks, the symbols, when merging and for the start note; Escape empties them too, and the cursor stays in the field.",
       "The iPhone app can share the same way (`/api/app/1/sharing`, feature `shares`) and shows the profile pictures of all accounts.",
       "Public pages stay as they are. `/api/v1/spaces` names the new `level` with the new names next to `role`.",
-      "In the rights of AI programs the tools for sharing are now called “Share a space” and “Stop sharing or leave”; their names for programs stay."
+      "In the rights of AI programs the tools for sharing are now called “Share a space” and “Stop sharing or leave”; their names for programs stay.",
+      "Mails from nexlore come in your account's language. With your profile on “As the browser”, nexlore takes the language of your browser at the last sign-in; an invitation to somebody without an account comes in the language of whoever invites.",
+      "A language the operator adds now reaches the shared cards too, such as devices, log, keys and sharing: the template under Settings › Server › General › Languages carries their words."
     ]
   }
 }
