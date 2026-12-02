@@ -5,8 +5,10 @@ file builds what post needs from nexlore's data:
   the outbox (``queue``) or at once (``deliver_now``, "Forgot your password?");
 - the invitation (``send_invite``) and the operator's test mail (``send_test``), at once: the person sees the server's
   answer;
-- the language of a mail: the account's language, else its browser's at the last sign-in, else the first operator's,
-  else English (``language_for``).
+- the language of a mail, the same in every nex app since konten 1.2.0 and post 1.2.0 (``language_for``): the account's
+  own language, else its browser's at the last sign-in, else the operator's own, else the operator's browser's (the
+  oldest operator still active), else English; an invitation to somebody without an account takes the inviter's chain
+  with the page it comes from (``invite_language``).
 
 A letter put into the outbox goes out right after the commit (the module's ``outbox_runner``); the minute loop in
 ``main`` only tries again what did not go out.
@@ -15,23 +17,22 @@ A letter put into the outbox goes out right after the commit (the module's ``out
 from __future__ import annotations
 
 import logging
-import re
 import unicodedata
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import OPERATOR, Account
+from ..models import Account
 from ..vendor import nexgeraete, nexkonten, nexpost
 from ..vendor.nexpost import MailError
 from . import settings_service
+from .konten_store import KontenStore
 from .post_store import PostStore
 
 logger = logging.getLogger("nexlore.mail")
 
 __all__ = [
-    "MailError", "can_mail", "configured", "deliver_now", "language_for", "link_for", "mail_language",
-    "note_browser_language", "queue", "queue_device", "send_invite", "send_test",
+    "MailError", "can_mail", "configured", "deliver_now", "invite_language", "language_for", "link_for",
+    "mail_language", "queue", "queue_device", "send_invite", "send_test",
 ]
 
 #: Where each link leads in the interface.
@@ -41,10 +42,6 @@ PAGES = {
 }
 #: The page Security, the button "See signed-in devices" of the mail about a new sign-in (post 1.0.0).
 SECURITY_PAGE = "/settings/security"
-#: The languages nexlore writes mail in (the shared post module has the texts); any other gets English.
-MAIL_LANGUAGES = ("de", "en", "fr")
-#: The first language of an ``Accept-Language`` header: ``de`` from ``de-DE,de;q=0.9,en;q=0.8``.
-_FIRST_LANGUAGE = re.compile(r"\s*([A-Za-z]{2,3})(?:[-_][A-Za-z0-9]{1,8})*\s*(?:[;,]|$)")
 
 
 def configured(db: Session) -> bool:
@@ -58,37 +55,29 @@ def can_mail(db: Session) -> bool:
     return configured(db) and bool(settings_service.public_url(db))
 
 
-def browser_language(header: str) -> str:
-    """The first language of an ``Accept-Language`` header, in lower case; "" for none."""
-    found = _FIRST_LANGUAGE.match(header or "")
-    return found.group(1).lower() if found else ""
-
-
-def note_browser_language(account: Account, header: str) -> None:
-    """At a sign-in: the browser's language, for mails while the account has none of its own (the caller commits)."""
-    language = browser_language(header)
-    if language and language != (account.browser_language or ""):
-        account.browser_language = language[:16]
-
-
-def mail_language(*choices: str | None) -> str:
-    """The first of ``choices`` nexlore has mail texts for (``de-AT`` counts as ``de``); English otherwise."""
-    for choice in choices:
-        code = (choice or "").split("-")[0].split("_")[0].strip().lower()
-        if code in MAIL_LANGUAGES:
-            return code
-    return "en"
+def mail_language(db: Session, account_id: int | str | None) -> str:
+    """The language of a mail to ``account_id`` (None: somebody without an account), the same in every nex app since
+    konten 1.2.0 and post 1.2.0: the account's own language, its browser's, the operator's own, the operator's
+    browser's (``Store.first_operator``: the oldest still active), the first the post module has texts for, else
+    English."""
+    store = KontenStore(db)
+    account = store.get_account(account_id) if account_id is not None else None
+    return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, account))
 
 
 def language_for(db: Session, account: Account | None) -> str:
-    """The receiver's account language, else its browser's at the last sign-in, else the first operator's."""
-    first = db.scalar(select(Account).where(Account.role == OPERATOR).order_by(Account.id).limit(1))
-    return mail_language(
-        account.language if account is not None else "",
-        account.browser_language if account is not None else "",
-        first.language if first is not None else "",
-        first.browser_language if first is not None else "",
-    )
+    """``mail_language`` of an account row of nexlore (None: the server's language, which is the operator's)."""
+    return mail_language(db, account.id if account is not None else None)
+
+
+def invite_language(db: Session, inviter: Account, page: str = "") -> str:
+    """The language of an invitation to somebody without an account (konten 1.2.0): the inviter's own language, the
+    page it is sent from, then the rest of the inviter's chain (browser's, the operator's own and browser's), else
+    English: whoever invites knows the invited person's language best."""
+    store = KontenStore(db)
+    account = store.get_account(inviter.id)
+    own = account.language if account is not None else ""
+    return nexpost.letters.language_for(own, page, *nexkonten.profiles.mail_languages(store, account))
 
 
 def link_for(db: Session, mail: nexkonten.Mail) -> str:

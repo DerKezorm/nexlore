@@ -618,7 +618,7 @@ function InviteDialog({ onClose, onMade }: { onClose: () => void; onMade: () => 
           onSubmit={(event) => {
             event.preventDefault()
             void action.run(async () => {
-              const answer = await authApi.invite(Number(days), email.trim(), sends, displayName.trim())
+              const answer = await authApi.invite(Number(days), email.trim(), sends, displayName.trim(), i18n.language)
               setMade({ link: answer.link, sent: answer.sent, email: email.trim(), expires: answer.expires_at })
               onMade()
             })

@@ -787,10 +787,11 @@ export const authApi = {
     api<Member & { invited?: boolean }>(`/api/spaces/${encodeURIComponent(space)}/members/${encodeURIComponent(name)}`, { method: 'PUT', body: { role } }),
   removeMember: (space: string, name: string) =>
     api<void>(`/api/spaces/${encodeURIComponent(space)}/members/${encodeURIComponent(name)}`, { method: 'DELETE' }),
-  inviteToSpace: (space: string, role: Role, days: number, email = '', send = false, displayName = '') =>
-    api<NewInvite>(`/api/spaces/${encodeURIComponent(space)}/invites`, { method: 'POST', body: { role, days, email, send, display_name: displayName } }),
-  invite: (days: number, email = '', send = false, displayName = '') =>
-    api<NewInvite>('/api/invites', { method: 'POST', body: { days, email, send, display_name: displayName } }),
+  /** ``language``: the page's, for the mail to somebody without an account when the inviter chose none (konten 1.2.0). */
+  inviteToSpace: (space: string, role: Role, days: number, email = '', send = false, displayName = '', language = '') =>
+    api<NewInvite>(`/api/spaces/${encodeURIComponent(space)}/invites`, { method: 'POST', body: { role, days, email, send, display_name: displayName, language } }),
+  invite: (days: number, email = '', send = false, displayName = '', language = '') =>
+    api<NewInvite>('/api/invites', { method: 'POST', body: { days, email, send, display_name: displayName, language } }),
   invites: () => api<Invite[]>('/api/invites'),
   withdrawInvite: (id: number) => api<void>(`/api/invites/${id}`, { method: 'DELETE' }),
   offer: (token: string) => api<InviteOffer>(`/api/invite/${encodeURIComponent(token)}`),

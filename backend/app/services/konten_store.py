@@ -231,6 +231,8 @@ class KontenStore:
             operator=row.role == OPERATOR,
             picture=picture,
             language=row.language or "",
+            # konten 1.2.0: nexlore's own column of before (since 1.17.0), its values kept.
+            browser_language=row.browser_language or "",
             offered_email=offered,
             offered_email_provider=(row.provider_email_from or "") if offered else "",
             # "No, thanks" of the module is nexlore's ``provider_email_off`` of 1.16.0: the same address stays
@@ -346,6 +348,7 @@ class KontenStore:
             password_hash=hash_password(new.password) if new.password else "",
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
+            browser_language=new.browser_language or "",
             whats_new_seen=whatsnew.seen_for_new_account(),
             # Since E45 a new account has its theme from the start ("system"); only accounts of before have none.
             appearance={"mode": getattr(new, "theme", "system") or "system"},
@@ -417,6 +420,24 @@ class KontenStore:
         if row is not None:
             row.language = language
             self.db.flush()
+
+    def set_browser_language(self, account_id: AccountId, language: str) -> None:
+        """konten 1.2.0: the language of the browser the account was last seen with; nothing committed here."""
+        row = self._row(account_id)
+        if row is not None:
+            row.browser_language = language[:16]
+            self.db.flush()
+
+    def first_operator(self) -> KontoAccount | None:
+        """konten 1.2.0: the operator who stands for the server where a mail needs a language: the oldest (smallest
+        id) that is neither blocked nor deleted."""
+        row = self.db.scalar(
+            select(Account)
+            .where(Account.role == OPERATOR, Account.blocked_at.is_(None), Account.deleted_at.is_(None))
+            .order_by(Account.id)
+            .limit(1)
+        )
+        return self._account(row) if row is not None else None
 
     # --- Passwords, failures, sessions ---------------------------------------------------------------------------
     def check_password(self, account_id: AccountId | None, password: str) -> bool:

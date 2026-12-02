@@ -704,9 +704,6 @@
   },
   "settings": {
     "title": "Settings",
-    "language": {
-      "added": "added by the operator"
-    },
     "spaces": {
       "title": "Spaces and rights",
       "text": "A space is a folder on disk. Whoever may not see it sees nothing of it in the graph, the search or the backlinks either, not even the title.",
@@ -1223,8 +1220,7 @@
     },
     "unlinked": "No longer linked to {{name}}.",
     "signOutText": "Signs you out in this browser. Other devices stay signed in.",
-    "profileSaved": "Profile saved.",
-    "languageBrowser": "As the browser"
+    "profileSaved": "Profile saved."
   },
   "members": {
     "title": "Rights in {{space}}",

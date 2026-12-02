@@ -317,6 +317,9 @@ class InviteIn(BaseModel):
     #: What the invited person is shown as (since the shared account module; the form fills it in, they may change it).
     display_name: str = Field(default="", max_length=200)
     send: bool = False
+    #: The language the inviter's page shows: an invitation mail to somebody without an account takes it right after
+    #: the inviter's own language, before their browser's and the server's (konten 1.2.0).
+    language: str = Field(default="", max_length=16)
 
 
 class AcceptIn(BaseModel):
@@ -371,8 +374,13 @@ def _create(db: DbSession, request: Request, by: AccountRow, space: Space | None
     sent = False
     if payload.send:
         try:
-            language = kontenpost.language_for(db, by)
-            member = space is not None and emailaddr.taken(db, email, 0)
+            holder = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == email.lower()).limit(1)) \
+                if space is not None else None
+            member = holder is not None
+            # konten 1.2.0: to an account (it joins with the address) in its own chain; to somebody without one in
+            # the inviter's own language, the page the invitation comes from, the inviter's browser's, the server's.
+            language = kontenpost.language_for(db, holder) if holder is not None \
+                else kontenpost.invite_language(db, by, payload.language)
             kontenpost.send_invite(db, email, link, by=by.display_name or by.name,
                                    space=space.folder if space else None, language=language, days=payload.days,
                                    member=member)
@@ -501,7 +509,9 @@ def accept(token: Token, payload: AcceptIn, request: Request, response: Response
                 email = ""
         accepted = konten_invites.accept_invite(
             store, token, display_name=payload.display_name or "", username=name, email=email,
-            password=payload.password, language="", mail=kontenpost.can_mail(db), older_request=older,
+            # The invitation chooses no language: the new account follows its browser (konten 1.2.0).
+            password=payload.password, language="", browser=request.headers.get("accept-language", ""),
+            mail=kontenpost.can_mail(db), older_request=older,
             proven=bool(mailed_to and email.lower() == mailed_to.lower()),
         )
     except nexkonten.AccountError as exc:

@@ -389,6 +389,50 @@ class Adapter(StandardAdapter):
             account = package.login.resolve_login(store, typed)
         return account.id if account is not None else None
 
+    # --- konten 1.2.0 ------------------------------------------------------------------------------------------------
+
+    def sign_in_speaking(self, typed: str, password: str, accept_language: str) -> Any:
+        """Through ``POST /api/auth/login`` from a browser that sends this ``Accept-Language`` (``auth.sign_in`` hands
+        it to ``profiles.note_browser_language``)."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url=BASE, headers={**TAB, "Accept-Language": accept_language})
+        answer = browser.post("/api/auth/login", json={"name": typed, "password": password})
+        if answer.status_code != 200:
+            return None
+        package = __import__(self.package, fromlist=["login"])
+        with self.store() as store:
+            account = package.login.resolve_login(store, typed)
+        return account.id if account is not None else None
+
+    def accept_invite_speaking(self, token: str, username: str, password: str, accept_language: str) -> Any:
+        """Through ``POST /api/invite/{token}`` (display name and username ``username``, no address) from a browser
+        that sends this ``Accept-Language``."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url=BASE, headers={**TAB, "Accept-Language": accept_language})
+        answer = browser.post(f"/api/invite/{token}", json={"display_name": username, "name": username, "email": "",
+                                                            "password": password, "password_confirm": password})
+        assert answer.status_code == 200, answer.text
+        return answer.json()["id"]
+
+    def mail_language(self, account_id: Any) -> str:
+        """As ``services/kontenpost`` writes a mail of the module (``from_account_mail``, ``queue_device``):
+        ``kontenpost.mail_language``."""
+        from app.db import SessionLocal
+        from app.services import kontenpost
+
+        with SessionLocal() as db:
+            return kontenpost.mail_language(db, account_id)
+
     def sign_in_from(self, typed: str, password: str, sender: str) -> tuple[int, Any]:
         """Through ``POST /api/auth/login`` from the address ``sender`` (konten 0.3.10), the brake as it stands: 200
         with the account at the session or the code of the second factor, else the status of the route."""

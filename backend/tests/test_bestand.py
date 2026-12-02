@@ -450,3 +450,34 @@ def test_after_the_change_a_renamed_account_keeps_its_history(bestand):
     autoren = {k["author"] for f in klient.get("/api/comments", params={"path": f"{RAUM}/Plan.md"}).json()["threads"]
                for k in f["comments"]}
     assert autoren == {"jonas-neu"}
+
+
+def test_the_languages_stay_and_the_mails_of_the_account_speak_them(bestand):
+    """konten 1.2.0: 1.16.0 had no browser language at the account; 1.17.0 added nexlore's own column
+    ``browser_language``, and the module takes that very column. After the start a language an account chose stays,
+    the column is empty, and an account without a language of its own gets the operator's language as before. What
+    1.17.0 wrote into the column stays over another start, and the mails of the account module speak it."""
+    from app.services import kontenpost
+    from app.vendor.nexpost import testing
+
+    with SessionLocal() as db:
+        sprachen = {row.name: (row.language, row.browser_language) for row in db.query(Account)}
+    assert sprachen["betrieb"] == ("de", ""), "the language the operator chose at the setup of 1.16.0"
+    assert sprachen["sam"] == ("", "") and sprachen["jonas"] == ("", "")
+    # What 1.17.0 wrote at a sign-in from a French browser; then another start, as after the next update.
+    with engine.begin() as verbindung:
+        verbindung.exec_driver_sql("UPDATE accounts SET browser_language = 'fr' WHERE name = 'jonas'")
+    with TestClient(app, base_url=ADRESSE_DER_APP, headers=TAB):
+        pass
+    with SessionLocal() as db:
+        settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "lore@example.com"})
+        assert db.scalar(select(Account.browser_language).where(Account.name == "jonas")) == "fr"
+        assert kontenpost.mail_language(db, konto_id("jonas")) == "fr"
+        assert kontenpost.mail_language(db, konto_id("sam")) == "de", "nothing kept: the operator's, as before"
+    for name, sprache in (("jonas", "fr"), ("sam", "de")):
+        brake.forget()
+        with testing.catch_mail() as gefangen:
+            antwort = browser().post("/api/auth/forgot", json={"name": name})
+        assert antwort.status_code in (200, 202), antwort.text
+        [brief] = gefangen.sent
+        assert dict(brief.headers)["Content-Language"] == sprache, (name, brief.subject)

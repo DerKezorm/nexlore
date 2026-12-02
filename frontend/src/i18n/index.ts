@@ -149,7 +149,21 @@ export async function startI18n(): Promise<void> {
   document.documentElement.lang = language
 }
 
+/** ``code`` "" is "As the browser" (konten 1.2.0): the choice kept in this browser goes, the page follows the browser. */
 export async function changeLanguage(code: string): Promise<void> {
+  if (!code) {
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // Nothing was kept, or nothing can be.
+    }
+    const wanted = browserLanguage()
+    if (await loadTexts(wanted)) {
+      document.documentElement.lang = wanted
+      await i18n.changeLanguage(wanted)
+    }
+    return
+  }
   if (!(await loadTexts(code))) return
   try {
     localStorage.setItem(STORAGE_KEY, code)
