@@ -17,6 +17,7 @@ import { errorText } from '../lib/errors'
 import { dayOf, today as todayIso, whenOf } from '../lib/everyday'
 import { noteUrl } from '../lib/vault'
 import { useStore } from '../state/store'
+import { SearchField } from '../vendor/nexui'
 
 /** The most the server gives at a time. */
 const MAX_PAGE = 500
@@ -268,16 +269,9 @@ export function TasksPage() {
         )}
       </div>
       <div className="flex flex-wrap items-end gap-2 border-b border-ink-700 px-3 py-2 sm:px-4">
-        <label className="min-w-0 flex-1 basis-40 text-xs text-mist-500">
-          <span className="sr-only">{t('tasks.search')}</span>
-          <input
-            type="search"
-            value={words}
-            onChange={(event) => setWords(event.target.value)}
-            placeholder={t('tasks.search')}
-            className="h-8 w-full rounded-lg border border-ink-700 bg-ink-850 px-2.5 text-sm text-mist-100 outline-none focus:border-accent-500"
-          />
-        </label>
+        <div className="min-w-0 flex-1 basis-40">
+          <SearchField size="sm" value={words} onValue={setWords} label={t('tasks.search')} />
+        </div>
         <label className="w-28 text-xs text-mist-500">
           <span className="sr-only">{t('tasks.tag')}</span>
           <input

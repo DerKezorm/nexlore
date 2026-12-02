@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { authApi, vaultApi } from '../../api/client'
 import { useAuth } from '../../state/auth'
 import { useStore } from '../../state/store'
+import { useShareTexts } from '../../vendor/nexteilen'
 import { ConfirmDialog } from '../../vendor/nexui'
 import { SpaceShareDialog } from '../SpaceShareDialog'
 import { SpaceOptionsDialog } from '../SpaceOptionsDialog'
@@ -13,6 +14,8 @@ import { useAction } from './useAction'
 
 export function SpacesCard() {
   const { t } = useTranslation()
+  // "Teilen" and "Verlassen" are the module's words (plan "Teilen – Modul", decision 10).
+  const shareTerms = useShareTexts().terms
   const { me } = useAuth()
   const { spaces, reload } = useStore()
   const [name, setName] = useState('')
@@ -32,7 +35,7 @@ export function SpacesCard() {
             <span className="ml-auto flex flex-wrap gap-1.5">
               {space.role === 'manage' && (
                 <Button small onClick={() => setSharing({ id: space.id, name: space.name })}>
-                  {t('settings.spaces.members')}
+                  {shareTerms.share}
                 </Button>
               )}
               {space.role === 'manage' && (
@@ -54,7 +57,7 @@ export function SpacesCard() {
                     await reload()
                   })}
                 >
-                  {t('notices.leave')}
+                  {shareTerms.leave}
                 </Button>
               )}
             </span>

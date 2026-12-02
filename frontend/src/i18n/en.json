@@ -715,7 +715,6 @@
       "none": "No spaces yet.",
       "newName": "Name of a new space",
       "create": "Create",
-      "members": "Share",
       "delete": "Delete space",
       "deleteTitle": "Delete the space {{space}}?",
       "deleteText": "Every note and file of the space goes into the trash, and the space disappears for all its members. From the trash it comes back with its members for 30 days."
@@ -1296,8 +1295,7 @@
       "yours": "no members, so it is yours",
       "members_one": "{{count}} member · managed by {{managers}}",
       "members_other": "{{count}} members · managed by {{managers}}",
-      "rights": "Rights",
-      "share": "Share"
+      "rights": "Rights"
     },
     "signIn": {
       "twoFactor": "Require a second factor",
@@ -1658,7 +1656,7 @@
         "read": "Reading",
         "draft": "Drafts",
         "change": "Making and changing",
-        "risky": "Deleting, sharing, members"
+        "risky": "Deleting and sharing"
       }
     },
     "tools": {
@@ -1680,7 +1678,7 @@
       "unlinked_mentions": "Unlinked mentions",
       "cleanup_report": "Notes without links, links into nothing",
       "list_trash": "Look into the trash",
-      "list_members": "Members of a space",
+      "list_members": "Who a space is shared with",
       "list_shares": "Public pages of a space",
       "propose_change": "Propose a change",
       "propose_note": "Propose a new note",
@@ -1713,9 +1711,9 @@
       "trash_folder": "Put a folder into the trash",
       "empty_trash": "Empty the trash for good",
       "delete_space": "Delete a space",
-      "invite_member": "Invite a member",
-      "set_member_role": "Change a member's right",
-      "remove_member": "Take a member out",
+      "invite_member": "Share a space",
+      "set_member_role": "Change the right of a share",
+      "remove_member": "Stop sharing or leave",
       "create_share": "Make a public page",
       "remove_share": "End a public page",
       "rename_space": "Rename a space, links follow"
@@ -1838,8 +1836,7 @@
     "zip": "Download as ZIP",
     "coverflow": "Show as cover flow",
     "hideAttachments": "Hide attachment folders",
-    "showAttachments": "Show attachment folders",
-    "shareSpace": "Share …"
+    "showAttachments": "Show attachment folders"
   },
   "editorMenu": {
     "openLink": "Open the note",
@@ -2223,8 +2220,7 @@
     "operator_email_removed": "The operator {{actor}} removed your mail address",
     "toProfile": "To the profile",
     "operator_unlinked": "The operator {{actor}} unlinked your account from {{subject}}",
-    "toSecurity": "To sign-in providers",
-    "leave": "Leave"
+    "toSecurity": "To sign-in providers"
   },
   "homeSpace": {
     "title": "Main space",
@@ -2358,7 +2354,7 @@
     },
     "occasionHint": {
       "mention": "Somebody names you with @ in a comment, or answers in a thread you take part in.",
-      "invite": "Somebody shares a space with you.",
+      "invite": "Somebody shares a space with you; your webhook hears of it. Its mail has a switch of its own above.",
       "approval": "An AI program waits for your yes.",
       "tasks": "Once a day at the time below: what is due today or overdue.",
       "operator": "For operators: a backup failed, a newer version is out, the disk runs full.",

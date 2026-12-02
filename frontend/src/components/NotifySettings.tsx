@@ -1,7 +1,9 @@
 /**
  * My account › Notifications (block Z2, plan "Einstellungen"): first "Auf welchem Weg" of the ui kit (`NotifyWays`:
- * mail, when the operator set up a mail server and the account has an address, with its tick and the test; "iPhone
- * and iPad" with the way to Connections, saying that the app gets no notifications, since nexlore sends no pushes), then
+ * mail, when the operator set up a mail server and the account has an address, with its tick and the test; the mail of
+ * a share (`ShareMailRow` of the module teilen: on from the start, apart from the tick "mail" of the occasions, plan
+ * "Teilen – Modul", decision 8, 1.20.0); "iPhone and iPad" with the way to Connections, saying that the app gets no
+ * notifications, since nexlore sends no pushes), then
  * nexlore's own cards: "Worüber du hörst" (the occasions) and "Webhook" (always possible). Saved at once; the test goes
  * out at once. The webhook address is shown once while typing and afterwards only by its host: it may carry a token.
  */
@@ -14,6 +16,7 @@ import { DEVICES_API, deviceRequest } from '../lib/devicesModule'
 import { errorText } from '../lib/errors'
 import { useAuth } from '../state/auth'
 import { DevicePushCard, useDevicesWay } from '../vendor/nexgeraete'
+import { ShareMailRow } from '../vendor/nexteilen'
 import { Box, Button as KitButton, NotifyWays } from '../vendor/nexui'
 import { Button, Card, Feedback, Input, Toggle } from './settings/ui'
 
@@ -87,6 +90,13 @@ export function NotifySettings() {
           checked={view.choices.email && view.email.possible}
           disabled={!view.email.possible}
           onChange={(on) => choose('email', on)}
+        />
+        {/* The mail of a share has its own switch (the module's words), on until switched off, whatever the tick above. */}
+        <ShareMailRow
+          checked={view.choices.share_mail && view.email.possible}
+          disabled={!view.email.possible}
+          hint={view.email.possible ? undefined : t(view.email.server ? 'notify.emailNoAddress' : 'notify.emailNoServer')}
+          onChange={(on) => choose('share_mail', on)}
         />
         {/* Locked, it says where that is changed: the address in the profile, the server with the operator. */}
         {!view.email.possible && (view.email.server || me?.role === 'operator') && (

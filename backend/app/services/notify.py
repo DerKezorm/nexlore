@@ -7,6 +7,9 @@ program waits for your yes, block Y), ``tasks`` (once a day at a time of your ch
 overdue) and ``operator`` (for operators: a backup failed, a newer version is out, the disk runs full); and ``tokens``
 (an API token runs out within a week, once per token).
 
+The mail of a shared space is not one of them: it is the shared module's (``share_mail``, on from the start, apart
+from the switch ``email`` of these occasions; since 1.20.0).
+
 **The webhook is always open**: an address of the account's choosing, http or https, kept encrypted
 and never shown again in full. It gets a small JSON body (``app``, ``event``, ``title``, ``message``, ``url``,
 ``priority``), which a webhook inbox such as nexsift takes as it is. Mail goes only where the operator entered a mail
@@ -52,6 +55,10 @@ EVENTS = ("mention", "invite", "approval", "tasks", "operator", "tokens")
 DEFAULTS: dict[str, Any] = {
     "email": False, "mention": True, "invite": True, "approval": True, "tasks": False, "tasks_time": "07:00",
     "operator": True, "tokens": True,
+    # The mail "X shared Y with you" of the shared module teilen (1.20.0, plan "Teilen – Modul", decision 8): on from
+    # the start in every nex app and switched off per person, apart from the switch ``email`` (off from the start) and
+    # from the occasion ``invite``, which since 1.20.0 only says it to the webhook (``TeilenStore.share_mail``).
+    "share_mail": True,
 }
 #: The key's purpose for the encryption of webhook addresses: one secret, another context than SMTP or AI keys.
 CONTEXT = "notify-webhook"

@@ -68,7 +68,9 @@ def test_sharing_a_space_gives_it_at_once_with_a_notice_and_the_mail_where_it_is
     garden = _id("Garden")
     with SessionLocal() as db:
         settings_service.save(db, {"smtp_host": "smtp.example.com", "smtp_from": "lore@example.com"})
-        for name, choices in (("bob", {"email": True}), ("carl", {})):
+        # bob chose nothing for it, but switched mail and "Shared spaces" off; carl switched the mail of a share off.
+        for name, choices in (("bob", {"email": False, "invite": False}),
+                              ("carl", {"email": True, "share_mail": False})):
             row = db.query(Account).filter_by(name=name).one()
             row.email, row.notify = f"{name}@example.com", choices
         db.commit()
@@ -78,7 +80,8 @@ def test_sharing_a_space_gives_it_at_once_with_a_notice_and_the_mail_where_it_is
             assert shared.status_code == 200, shared.text
     assert _ids(shared.json()) == {_id("anna"): "manage", _id("bob"): "edit", _id("carl"): "edit"}
     assert "Garden" in [row["name"] for row in world["bob"].get("/api/spaces").json()]
-    # Mail only to whoever wants mail for this occasion (My account › Notifications), as nexlore always did.
+    # The mail of a share is on from the start, apart from the switch "Mail" and the occasion "Shared spaces" (since
+    # 1.20.0, decision 8); only its own switch (My account › Notifications) stops it. Until 1.19.0 it went only with both.
     letters = [letter for letter in caught.letters if letter.kind == "share"]
     assert [letter.to for letter in letters] == ["bob@example.com"]
     assert "Garden" in letters[0].subject + letters[0].text

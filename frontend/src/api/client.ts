@@ -1548,6 +1548,8 @@ export type NotifyChoices = {
   tasks_time: string
   operator: boolean
   tokens: boolean
+  /** The mail "X shared Y with you" (1.20.0, module teilen): on from the start, apart from `email`. */
+  share_mail: boolean
 }
 export type NotifyView = {
   choices: NotifyChoices

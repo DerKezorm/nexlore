@@ -821,14 +821,16 @@
       {
         "title": "Geteilt heißt: gleich da",
         "where": "Seitenleiste › Neu",
-        "body": "Wer einen Bereich bekommt, hat ihn sofort in der Seitenleiste und unter „Neu“ einen Hinweis mit „Verlassen“. Hat die Person Mail für Einladungen eingeschaltet, kommt dazu die Mail „X hat Y mit dir geteilt“. Offene Einladungen von vorher lassen sich weiter annehmen."
+        "body": "Wer einen Bereich bekommt, hat ihn sofort in der Seitenleiste, unter „Neu“ einen Hinweis mit „Verlassen“ und die Mail „X hat Y mit dir geteilt“. Die Mail kommt ab Werk, auch wenn Mail sonst aus ist; abschalten lässt sie sich unter Mein Konto › Benachrichtigungen mit „Wenn jemand etwas mit dir teilt“. Offene Einladungen von vorher lassen sich weiter annehmen."
       }
     ],
     "smallTitle": "Außerdem",
     "small": [
       "Neue Personen lädt nur der Betreiber unter Einstellungen › Server › Konten ein; der Dialog sagt das und verlinkt Betreiber dorthin.",
+      "Suchfelder haben ein X zum Leeren, in der Suche, bei den Aufgaben, den Symbolen, beim Zusammenführen und bei der Startnotiz; Escape leert sie auch, und der Cursor bleibt im Feld.",
       "Die iPhone-App kann über dieselben Wege teilen (`/api/app/1/sharing`, Fähigkeit `shares`) und zeigt die Profilbilder aller Konten.",
-      "Öffentliche Seiten bleiben, wie sie sind. `/api/v1/spaces` nennt zum Recht `role` neu `level` mit den neuen Namen."
+      "Öffentliche Seiten bleiben, wie sie sind. `/api/v1/spaces` nennt zum Recht `role` neu `level` mit den neuen Namen.",
+      "In den Rechten der KI-Programme heißen die Werkzeuge zum Teilen jetzt „Bereich teilen“ und „Nicht mehr teilen oder verlassen“; ihre Namen für Programme bleiben."
     ]
   }
 }

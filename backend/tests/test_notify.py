@@ -73,12 +73,15 @@ def test_choices_have_defaults_and_are_checked(client: TestClient, account: Acco
     anna = person("anna")
     shown = anna.get("/api/me/notify").json()
     assert shown["choices"] == {"email": False, "mention": True, "invite": True, "approval": True, "tasks": False,
-                                "tasks_time": "07:00", "operator": True, "tokens": True}
+                                "tasks_time": "07:00", "operator": True, "tokens": True, "share_mail": True}
     assert shown["webhook"] == {"set": False, "host": ""} and shown["operator"] is False
     saved = anna.put("/api/me/notify", json={"choices": {"tasks": True, "tasks_time": "06:45"}}).json()
     assert saved["choices"]["tasks"] is True and saved["choices"]["tasks_time"] == "06:45"
+    # The mail of a share (1.20.0) is its own switch: off by itself, the others stay as they were.
+    off = anna.put("/api/me/notify", json={"choices": {"share_mail": False}}).json()["choices"]
+    assert off["share_mail"] is False and off["email"] is False and off["invite"] is True and off["tasks"] is True
     for wrong in ({"tasks_time": "25:00"}, {"tasks_time": "7:00"}, {"tasks_time": "07:000"}, {"tasks_time": "07:5"},
-                  {"loud": True}, {"mention": "yes"}):
+                  {"loud": True}, {"mention": "yes"}, {"share_mail": "off"}):
         assert anna.put("/api/me/notify", json={"choices": wrong}).status_code == 422, wrong
 
 

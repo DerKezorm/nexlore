@@ -10,6 +10,7 @@ import { DEFAULT_APPEARANCE, type Start } from '../../lib/appearance'
 import { homeSpace } from '../../lib/everyday'
 import { useAuth } from '../../state/auth'
 import { useStore } from '../../state/store'
+import { SearchField } from '../../vendor/nexui'
 import { Card } from './ui'
 
 const STARTS: Start[] = ['graph', 'daily', 'last', 'note']
@@ -68,14 +69,7 @@ export function StartCard() {
             </button>
           ) : (
             <>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('start.find')}
-                aria-label={t('start.find')}
-                autoFocus
-                className="rounded-lg border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-mist-100"
-              />
+              <SearchField value={query} onValue={setQuery} label={t('start.find')} autoFocus />
               <ul className="grid gap-1" aria-label={t('start.found')}>
                 {found.map((note) => (
                   <li key={note.path}>

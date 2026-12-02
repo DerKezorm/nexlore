@@ -14,6 +14,7 @@ import { folderColor } from '../graph/palette'
 import { operator, pieces, replaced, toggled, without } from '../lib/searchText'
 import { folderOf, noteUrl } from '../lib/vault'
 import { useStore } from '../state/store'
+import { SearchField } from '../vendor/nexui'
 
 const CHANGED = [
   { value: null, key: 'any' },
@@ -153,9 +154,9 @@ export function SearchPage() {
               search(typed)
             }}
           >
-            <div className="flex flex-1 items-center gap-2 rounded-xl border border-ink-700 bg-ink-900 px-3 focus-within:border-accent-500">
-              <Symbol name="search" className="h-4 w-4 text-mist-500" />
-              <input ref={input} type="search" value={typed} onChange={(event) => setTyped(event.target.value)} aria-label={t('searchPage.label')} placeholder={t('searchPage.placeholder')} className="h-11 flex-1 bg-transparent text-[15px] text-mist-100 outline-none placeholder:text-mist-600" />
+            {/* The kit's search field (ui 1.5.0): its X and Escape empty it, the results go back with the address. */}
+            <div className="min-w-0 flex-1">
+              <SearchField inputRef={input} value={typed} onValue={setTyped} label={t('searchPage.label')} placeholder={t('searchPage.placeholder')} />
             </div>
             {query && (() => {
               const kept = '?' + query.split(/\s+/).filter(Boolean).join(' ')
@@ -168,13 +169,13 @@ export function SearchPage() {
                   aria-label={t(on ? 'favorites.forgetSearch' : 'favorites.keepSearch')}
                   title={t(on ? 'favorites.forgetSearch' : 'favorites.keepSearch')}
                   data-testid="search-favorite"
-                  className={'grid h-11 w-11 place-items-center rounded-xl border border-ink-700 hover:text-mist-100 ' + (on ? 'text-warn-400' : 'text-mist-400')}
+                  className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-ink-700 hover:text-mist-100 ' + (on ? 'text-warn-400' : 'text-mist-400')}
                 >
                   <Symbol name="star" className="h-4 w-4" />
                 </button>
               )
             })()}
-            <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} aria-label={t('searchPage.help')} title={t('searchPage.help')} className="h-11 w-11 rounded-xl border border-ink-700 text-mist-400 hover:text-mist-100">?</button>
+            <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} aria-label={t('searchPage.help')} title={t('searchPage.help')} className="h-10 w-10 shrink-0 rounded-xl border border-ink-700 text-mist-400 hover:text-mist-100">?</button>
           </form>
           {list.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">

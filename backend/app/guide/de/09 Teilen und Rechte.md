@@ -44,7 +44,9 @@ Damit Mails hinausgehen, trägt der Betreiber unter **Einstellungen › Server �
 
 ## Benachrichtigungen
 
-Unter **Mein Konto › Benachrichtigungen** wählst du, worüber du hörst: Erwähnungen und Antworten, Einladungen, Freigaben für KI-Programme und einmal am Tag deine fälligen Aufgaben. Sie gehen an einen **Webhook** deiner Wahl, etwa eine Benachrichtigungs-Inbox, und per **Mail**, wenn der Betreiber einen Mailserver eingetragen hat. **Probe senden** zeigt sofort, ob es ankommt.
+Unter **Mein Konto › Benachrichtigungen** wählst du, worüber du hörst: Erwähnungen und Antworten, geteilte Bereiche, Freigaben für KI-Programme und einmal am Tag deine fälligen Aufgaben. Sie gehen an einen **Webhook** deiner Wahl, etwa eine Benachrichtigungs-Inbox, und per **Mail**, wenn der Betreiber einen Mailserver eingetragen hat. **Probe senden** zeigt sofort, ob es ankommt.
+
+Teilt jemand einen Bereich mit dir, bekommst du ab Werk eine Mail mit seinem Namen, deinem Recht und einem Knopf dorthin, auch wenn **Per Mail** aus ist. Abschalten kannst du sie mit dem Haken **Wenn jemand etwas mit dir teilt** darunter.
 
 > [!note] Was in einer Benachrichtigung steht
 > Der Name der Notiz und wer etwas getan hat, nie der Inhalt einer Notiz oder eines Kommentars.

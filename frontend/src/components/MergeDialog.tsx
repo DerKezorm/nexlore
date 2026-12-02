@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, vaultApi, type Found } from '../api/client'
 import { errorText } from '../lib/errors'
 import { baseName } from '../lib/vault'
+import { SearchField } from '../vendor/nexui'
 import { Symbol } from './Symbol'
 
 const title = (path: string) => baseName(path).replace(/\.md$/i, '')
@@ -88,14 +89,9 @@ export function MergeDialog({ source, onDone, onClose }: { source: string; onDon
           </>
         ) : (
           <>
-            <input
-              ref={field}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('merge.search')}
-              aria-label={t('merge.search')}
-              className="mt-3 w-full rounded-lg border border-ink-700 bg-ink-950 px-3 py-1.5 text-sm text-mist-100 outline-none focus:border-accent-500"
-            />
+            <div className="mt-3">
+              <SearchField inputRef={field} value={query} onValue={setQuery} label={t('merge.search')} />
+            </div>
             <ul className="nn-scroll mt-2 max-h-72 overflow-y-auto" role="listbox" aria-label={t('merge.search')}>
               {found.map((hit) => (
                 <li key={hit.path}>

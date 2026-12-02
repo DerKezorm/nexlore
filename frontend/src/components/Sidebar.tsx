@@ -22,6 +22,7 @@ import { askFolder, FOLDER_EVENT, narrow, NOTE_LIST_EVENT, RECENT_EVENT, SIDEBAR
 import { mcpRequest, requestHref, useMcpWords } from '../lib/mcpModule'
 import { answerNotice, leaveNotice, refreshNews, seenAll, useNews } from '../lib/news'
 import { RequestBellRow } from '../vendor/nexmcp'
+import { useShareTexts } from '../vendor/nexteilen'
 import { fitWidth, keepWidth, storedWidth, USUAL_WIDTH } from '../lib/sidebarWidth'
 import { keepFolds, storedFolds } from '../lib/spaceFold'
 import { openInTab } from '../lib/tabs'
@@ -83,6 +84,8 @@ const pageName = (path: string, title: string) => (opensAsPage(path) ? title.rep
 export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: Props) {
   // Browsing as cover flow starts where one is: the folder open on the map, or the folder of the open note.
   const { t, i18n } = useTranslation()
+  // The words of sharing are the module's (plan "Teilen – Modul", decision 10): "Teilen …", "Verlassen".
+  const shareTerms = useShareTexts().terms
   const nameOf = usePeople()
   const news = useNews()
   const mcpWords = useMcpWords()
@@ -632,7 +635,7 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
       })
     }
     const managed = row.space ? spaces.find((space) => space.name === row.path) : undefined
-    if (manage && managed) items.push({ label: t('menu.shareSpace'), symbol: 'users', onSelect: () => setSharing({ id: managed.id, name: managed.name }) })
+    if (manage && managed) items.push({ label: shareTerms.shareMenu, symbol: 'users', onSelect: () => setSharing({ id: managed.id, name: managed.name }) })
     if (manage) items.push({ label: t('menu.spaceSettings'), symbol: 'users', onSelect: () => navigate('/settings/spaces') })
     if (write && !row.space) {
       items.push('separator')
@@ -1027,7 +1030,7 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
                       <button type="button" onClick={() => void answerNotice(notice.id, false).then(() => reload())} className="rounded-md px-2 py-0.5 text-xs text-mist-400 hover:bg-ink-850">{t('notices.seen')}</button>
                       {/* A space shared with the account (1.20.0): it has it already, and may go again right here. */}
                       {notice.kind === 'shared' && (
-                        <button type="button" data-testid="notice-leave" onClick={() => void leaveNotice(notice.id).then(() => reload())} className="rounded-md px-2 py-0.5 text-xs text-warn-500 hover:bg-ink-850">{t('notices.leave')}</button>
+                        <button type="button" data-testid="notice-leave" onClick={() => void leaveNotice(notice.id).then(() => reload())} className="rounded-md px-2 py-0.5 text-xs text-warn-500 hover:bg-ink-850">{shareTerms.leave}</button>
                       )}
                       {notice.kind.startsWith('operator_email') && (
                         <Link to="/settings/profile#mail" className="rounded-md px-2 py-0.5 text-xs text-accent-300 hover:bg-ink-850">{t('notices.toProfile')}</Link>

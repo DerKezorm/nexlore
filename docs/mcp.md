@@ -40,13 +40,13 @@ and `move_note` with links following, `merge_notes`), versions (`list_versions`,
 `empty_trash`), tags (`list_tags`, `rename_tag`), comments (`read_comments`, `add_comment`, `reply_comment`,
 `resolve_comment`), tasks and daily notes (`list_tasks`, `complete_task`, `append_to_daily`, `capture_to_inbox`),
 attachments (`list_attachments`, `upload_attachment` as base64, at most 10 MB), links (`note_links`,
-`unlinked_mentions`, `link_mention`, `cleanup_report`), members (`list_members`, `invite_member`, `set_member_role`,
-`remove_member`), public pages (`list_shares`, `create_share`, `remove_share`) and `delete_space`. `tools/list` gives
-each with its description and input schema, and marks reading tools `readOnlyHint` and deleting, sharing and member
-tools `destructiveHint`.
+`unlinked_mentions`, `link_mention`, `cleanup_report`), sharing a space (`list_members`, `invite_member`,
+`set_member_role`, `remove_member`), public pages (`list_shares`, `create_share`, `remove_share`) and `delete_space`. `tools/list` gives
+each with its description and input schema, and marks reading tools `readOnlyHint` and deleting and sharing tools
+`destructiveHint`.
 
-Members follow the sharing of every nex app (since 1.20.0): `invite_member` shares the space at once (the person finds
-a notice under New and may leave from there), rights are `read`, `edit` and `manage` (`write` is still taken for
+Sharing a space is the same as in every nex app (since 1.20.0; the tools keep their names for programs that use them):
+`invite_member` shares the space at once (the person finds a notice under New and may leave from there), rights are `read`, `edit` and `manage` (`write` is still taken for
 `edit`), nobody changes their own right, and the last manager of a space stays.
 
 Search results mark the words found «like this» in their snippet.

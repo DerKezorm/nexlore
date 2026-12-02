@@ -22,6 +22,8 @@ test('a webhook gets the test, and occasions are kept', async ({ page, request }
     expect(got).toMatchObject({ app: 'nexlore', event: 'test', title: 'nexlore test' })
     // Mail cannot be chosen without the operator's mail server.
     await expect(page.getByRole('checkbox', { name: 'By mail' })).toBeDisabled()
+    // So is the mail of a share (module teilen, 1.20.0), its own switch in the module's words.
+    await expect(page.getByRole('checkbox', { name: 'When somebody shares something with you' })).toBeDisabled()
     const saved = page.waitForResponse((answer) => answer.url().endsWith('/api/me/notify') && answer.request().method() === 'PUT')
     await page.getByRole('checkbox', { name: 'Tasks of the day' }).check()
     expect((await saved).status()).toBe(200)

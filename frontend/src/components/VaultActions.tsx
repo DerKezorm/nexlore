@@ -16,6 +16,7 @@ import { fileRoute } from '../lib/markdown'
 import { baseName, decodedOrNull, folderOf, noteUrl } from '../lib/vault'
 import { announceLeaving, forget, reveal, VAULT_ACTION_EVENT, within, type VaultAction } from '../lib/vaultActions'
 import { useStore } from '../state/store'
+import { SearchField } from '../vendor/nexui'
 import type { SymbolName } from '../lib/symbols'
 import { ConfirmDialog } from './ConfirmDialog'
 import { FolderTree } from './FolderTree'
@@ -494,14 +495,14 @@ function LookPicker({ icon, color, onIcon, onColor }: { icon: string | null; col
             )}
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('looks.search', { count: lucide ? Object.keys(lucide).length : 1800 })}
-              aria-label={t('looks.searchLabel')}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-ink-700 bg-ink-950 px-3 text-sm text-mist-100 outline-none focus:border-accent-500"
-            />
+            <div className="min-w-0 flex-1">
+              <SearchField
+                value={query}
+                onValue={setQuery}
+                label={t('looks.searchLabel')}
+                placeholder={t('looks.search', { count: lucide ? Object.keys(lucide).length : 1800 })}
+              />
+            </div>
             {!query.trim() && (
               <button type="button" onClick={() => setAll((value) => !value)} className="shrink-0 rounded-full border border-ink-700 px-3 py-1 text-xs text-mist-300 hover:bg-ink-850">
                 {all ? t('looks.fewer') : t('looks.all')}

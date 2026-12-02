@@ -44,7 +44,9 @@ For mail to go out, the operator enters a server under **Settings › Server ›
 
 ## Notifications
 
-Under **My account › Notifications** you choose what you hear about: names and answers, invitations, approvals for AI programs and, once a day, your tasks that are due. They go to a **webhook** of your choosing, a notification inbox for example, and by **mail** when the operator set up a mail server. **Send a test** shows at once whether it arrives.
+Under **My account › Notifications** you choose what you hear about: names and answers, shared spaces, approvals for AI programs and, once a day, your tasks that are due. They go to a **webhook** of your choosing, a notification inbox for example, and by **mail** when the operator set up a mail server. **Send a test** shows at once whether it arrives.
+
+When somebody shares a space with you, you get a mail with their name, your access and a button to it from the start, even with **By mail** off. You switch it off with the tick **When somebody shares something with you** below it.
 
 > [!note] What a notification says
 > The name of the note and who did something, never what a note or a comment says.

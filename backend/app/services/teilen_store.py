@@ -13,8 +13,10 @@ operator in it as a manager, as 1.19.0 did.
 
 Sharing is **direct**, as in every nex app: the person has the space at once and finds a notice under "New" with
 "Leave" beside it (``notices.SHARED``), the webhook of the account hears of it (occasion ``invite``), and the module's
-mail "X shared Y with you" goes to an account that wants mail for this occasion (``notify``). Until 1.19.0 a manager
-only invited by name and the person accepted under "New"; open invitations of before can still be accepted.
+mail "X shared Y with you" goes out unless the person switched it off (``share_mail``: ``Account.notify["share_mail"]``,
+on from the start, apart from the switch "mail" of the other notifications, plan "Teilen – Modul", decision 8). Until
+1.19.0 a manager only invited by name and the person accepted under "New"; open invitations of before can still be
+accepted.
 
 No link for guests over the module: nexlore's public pages (``routers/shares.py``: a note or a folder, password, end)
 stay its own tool and would do the same twice.
@@ -214,17 +216,22 @@ class TeilenStore:
 
     # --- Mail ---------------------------------------------------------------------------------------------------
 
-    def notify(self, account: Any) -> Any:
-        """The module's mail "X shared Y with you" goes where the account wants mail for this occasion (My account ›
-        Notifications: mail on, "invitations" on), as nexlore's notifications always did; the webhook hears of it in
-        ``notices.shared``."""
+    def share_mail(self, account: Any) -> bool:
+        """Whether the account wants the module's mail "X shared Y with you" (My account › Notifications): on until
+        it switched it off, whatever it chose for the other notifications (until 1.19.0 only with mail and the
+        occasion "invitations" on, both of which stay for the webhook and the other mails)."""
         from . import notify
 
         row = self.db.get(Account, int(account))
+        return row is None or bool(notify.choices(row)["share_mail"])
+
+    def notify(self, account: Any) -> Any:
+        """Where the module's mail goes (the module asked ``share_mail`` before): to an account that is still there,
+        when the operator set up a mail server; the webhook hears of a share in ``notices.shared``."""
+        row = self.db.get(Account, int(account))
         if row is None or row.deleted_at is not None or row.blocked_at is not None:
             return None
-        chosen = notify.choices(row)
-        if not (chosen["email"] and chosen["invite"]) or not kontenpost.configured(self.db):
+        if not kontenpost.configured(self.db):
             return None
         self._post = self._post or PostStore(self.db)
         return nexpost.app_letters.recipient(self._post, row.id)

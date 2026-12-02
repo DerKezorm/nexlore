@@ -32,6 +32,9 @@ class Adapter(StandardAdapter):
     hello: str | None = "/api/app/1/hello"
     # A space belongs to its members: "owner" made it and manages it alone.
     has_owner = False
+    # The pages and the guide (the notes of the guide a person reads in nexlore) carry the words of sharing.
+    words_places: tuple[str, ...] = ("frontend/src", "backend/app/guide")
+    old_words_kept: tuple[tuple[str, str, str], ...] = ()
 
     def start(self) -> None:
         from app.db import SessionLocal
@@ -48,9 +51,9 @@ class Adapter(StandardAdapter):
             if db.query(Account).filter_by(role=OPERATOR).first() is None:
                 db.add(Account(name=f"op{run}", role=OPERATOR, password_hash=hash_password("correct horse battery")))
             for role in ROLES:
-                # Mail for this occasion on (My account › Notifications): nexlore mails a share only then.
+                # Nothing chosen on My account › Notifications: the mail of a share is on from the start (1.20.0).
                 row = Account(name=f"teilen{run}{role}", display_name=f"{role.capitalize()} {run}",
-                              email=f"{role}{run}@example.com", role=MEMBER, notify={"email": True},
+                              email=f"{role}{run}@example.com", role=MEMBER,
                               password_hash=hash_password("correct horse battery"))
                 db.add(row)
                 db.commit()
@@ -128,6 +131,12 @@ class Adapter(StandardAdapter):
 
     def allow_guest_links(self, allowed: bool) -> None:
         return None
+
+    def switch_share_mail(self, role: str, on: bool) -> None:
+        # The person's own switch on My account › Notifications, through its route.
+        saved = self.client(role).put("/api/me/notify", json={"choices": {"share_mail": on}})
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["choices"]["share_mail"] is on
 
     def block(self, role: str) -> None:
         from app.db import SessionLocal

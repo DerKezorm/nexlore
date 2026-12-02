@@ -715,7 +715,6 @@
       "none": "Noch keine Bereiche.",
       "newName": "Name eines neuen Bereichs",
       "create": "Anlegen",
-      "members": "Teilen",
       "delete": "Bereich löschen",
       "deleteTitle": "Den Bereich {{space}} löschen?",
       "deleteText": "Alle Notizen und Dateien des Bereichs gehen in den Papierkorb, und der Bereich verschwindet für alle Mitglieder. Aus dem Papierkorb kommt er 30 Tage lang samt Mitgliedern zurück."
@@ -1296,8 +1295,7 @@
       "yours": "keine Mitglieder, daher deiner",
       "members_one": "{{count}} Mitglied · verwaltet von {{managers}}",
       "members_other": "{{count}} Mitglieder · verwaltet von {{managers}}",
-      "rights": "Rechte",
-      "share": "Teilen"
+      "rights": "Rechte"
     },
     "signIn": {
       "twoFactor": "Zweiten Faktor verlangen",
@@ -1658,7 +1656,7 @@
         "read": "Lesen",
         "draft": "Entwürfe",
         "change": "Anlegen und ändern",
-        "risky": "Löschen, teilen, Mitglieder"
+        "risky": "Löschen und teilen"
       }
     },
     "tools": {
@@ -1680,7 +1678,7 @@
       "unlinked_mentions": "Nicht verlinkte Erwähnungen",
       "cleanup_report": "Notizen ohne Verbindung, Links ins Leere",
       "list_trash": "Papierkorb ansehen",
-      "list_members": "Mitglieder eines Bereichs",
+      "list_members": "Mit wem ein Bereich geteilt ist",
       "list_shares": "Öffentliche Seiten eines Bereichs",
       "propose_change": "Änderung vorschlagen",
       "propose_note": "Neue Notiz vorschlagen",
@@ -1713,9 +1711,9 @@
       "trash_folder": "Ordner in den Papierkorb",
       "empty_trash": "Papierkorb endgültig leeren",
       "delete_space": "Bereich löschen",
-      "invite_member": "Mitglied einladen",
-      "set_member_role": "Recht eines Mitglieds ändern",
-      "remove_member": "Mitglied entfernen",
+      "invite_member": "Bereich teilen",
+      "set_member_role": "Recht beim Teilen ändern",
+      "remove_member": "Nicht mehr teilen oder verlassen",
       "create_share": "Öffentliche Seite anlegen",
       "remove_share": "Öffentliche Seite beenden",
       "rename_space": "Bereich umbenennen, Links ziehen nach"
@@ -1838,8 +1836,7 @@
     "zip": "Als ZIP herunterladen",
     "coverflow": "Als Coverflow zeigen",
     "hideAttachments": "Anhang-Ordner ausblenden",
-    "showAttachments": "Anhang-Ordner zeigen",
-    "shareSpace": "Teilen …"
+    "showAttachments": "Anhang-Ordner zeigen"
   },
   "editorMenu": {
     "openLink": "Notiz öffnen",
@@ -2223,8 +2220,7 @@
     "operator_email_removed": "Der Betreiber {{actor}} hat deine Mailadresse entfernt",
     "toProfile": "Zum Profil",
     "operator_unlinked": "Der Betreiber {{actor}} hat die Verknüpfung deines Kontos mit {{subject}} gelöst",
-    "toSecurity": "Zu den Anmeldeanbietern",
-    "leave": "Verlassen"
+    "toSecurity": "Zu den Anmeldeanbietern"
   },
   "homeSpace": {
     "title": "Hauptbereich",
@@ -2358,7 +2354,7 @@
     },
     "occasionHint": {
       "mention": "Jemand nennt dich mit @ in einem Kommentar oder antwortet in einem Faden, an dem du teilnimmst.",
-      "invite": "Jemand teilt einen Bereich mit dir.",
+      "invite": "Jemand teilt einen Bereich mit dir; das hört dein Webhook. Die Mail dazu hat oben ihren eigenen Schalter.",
       "approval": "Ein KI-Programm wartet auf dein Ja.",
       "tasks": "Einmal am Tag zur Uhrzeit unten: was heute fällig oder überfällig ist.",
       "operator": "Für Betreiber: eine Sicherung ist gescheitert, eine neuere Version ist da, die Platte läuft voll.",

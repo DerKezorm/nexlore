@@ -21,6 +21,7 @@ import { useAuth } from '../../state/auth'
 import { useStore } from '../../state/store'
 import { noteUrl } from '../../lib/vault'
 import { MembersDialog } from '../MembersDialog'
+import { useShareTexts } from '../../vendor/nexteilen'
 import { SpaceShareDialog } from '../SpaceShareDialog'
 import { Button, Card, Feedback, Input, Select, Toggle } from './ui'
 import { useAction } from './useAction'
@@ -34,6 +35,7 @@ export { AccountsCard } from '../../pages/settings/AccountsList'
 
 export function AllSpacesCard() {
   const { t } = useTranslation()
+  const shareTerms = useShareTexts().terms
   const [spaces, setSpaces] = useState<AdminSpace[]>([])
   /** A space the operator manages opens the dialog "Share"; any other its rights (members, never contents). */
   const [open, setOpen] = useState<AdminSpace | null>(null)
@@ -57,7 +59,7 @@ export function AllSpacesCard() {
             </span>
             <span className="ml-auto">
               <Button small onClick={() => setOpen(space)}>
-                {space.role === 'manage' ? t('admin.spaces.share') : t('admin.spaces.rights')}
+                {space.role === 'manage' ? shareTerms.share : t('admin.spaces.rights')}
               </Button>
             </span>
           </li>
