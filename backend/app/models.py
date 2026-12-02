@@ -494,6 +494,9 @@ class Account(Base):
     #: The account may use AI in its notes (the shared account module 1.1.0, "KI erlaubt"); allowed from the start.
     #: The operator's switch ``ai_allowed`` stays the main one: AI works only where both are on.
     ai_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    #: The right "Immich erlaubt" (konten 1.3.0, module immich): on for every account until the operator takes it; the
+    #: operator's switch for the whole server (``immich_allowed`` in the settings, off on a new server) stays above it.
+    immich_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     #: The account's own AI service for its notes (``services/ai.py``): an OpenAI-shaped address, the model, the key
     #: encrypted with the server secret, and whether the account switched it on. Off and empty from the start.
     ai_url: Mapped[str] = mapped_column(String(500), default="")

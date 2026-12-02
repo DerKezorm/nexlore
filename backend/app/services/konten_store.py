@@ -243,7 +243,8 @@ class KontenStore:
             deleted_at=row.deleted_at,
             theme=theme_of(row),
             storage_limit=row.storage_limit,
-            rights=frozenset({"ai"} if row.ai_allowed else set()),
+            # konten 1.3.0: "Immich erlaubt" beside "KI erlaubt" (module immich).
+            rights=frozenset({name for name, on in (("ai", row.ai_allowed), ("immich", row.immich_allowed)) if on}),
         )
 
     @staticmethod
@@ -1111,10 +1112,18 @@ class KontenStore:
             self._flush()
 
     def set_right(self, account_id: AccountId, right: str, allowed: bool) -> None:
+        """The rights of the module's table nexlore has (``config.FEATURES``): "KI erlaubt" and, since konten 1.3.0,
+        "Immich erlaubt" (module immich)."""
+        if right not in ("ai", "immich"):
+            raise LookupError(right)
         row = self._row(account_id)
-        if row is not None and right == "ai":
+        if row is None:
+            return
+        if right == "ai":
             row.ai_allowed = allowed
-            self._flush()
+        else:
+            row.immich_allowed = allowed
+        self._flush()
 
     def set_theme(self, account_id: AccountId, theme: str) -> None:
         row = self._row(account_id)
