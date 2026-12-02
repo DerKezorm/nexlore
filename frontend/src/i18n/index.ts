@@ -28,6 +28,7 @@ import oidcEn from '../vendor/nexoidc/oidc.en.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import ownEn from './en.json'
 import { ownLanguages, type LanguageOption } from '../vendor/nexsprachen/languages'
+import { languageForModules } from '../vendor/nexsprachen/sprachen'
 
 /** nexlore's own English texts with the shared texts of sign-in, accounts and system mail. */
 export const en: Texts = { ...ownEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
@@ -75,7 +76,7 @@ function isShipped(code: string): code is keyof typeof SHIPPED {
   return code in SHIPPED
 }
 
-/** The operator's own languages through the shared module sprachen 1.0.0 (`/api/locales`, as before). */
+/** The operator's own languages through the shared module sprachen 1.1.0 (`/api/locales`, as before). */
 export const own = ownLanguages({ base: '/api/locales' })
 /** The languages nexlore ships, each named in itself. */
 export const BUILT_IN = [
@@ -145,8 +146,15 @@ export async function startI18n(): Promise<void> {
   const wanted = storedLanguage() ?? browserLanguage()
   const language = (await loadTexts(wanted)) ? wanted : FALLBACK
   if (language === FALLBACK) await loadTexts(FALLBACK)
-  await i18n.changeLanguage(language)
-  document.documentElement.lang = language
+  await speak(language)
+}
+
+/** The page speaks `code`: first the modules get the operator's words of it (the group `_module` of an added file, over
+ * their own tables; sprachen 1.1.0, ui 1.4.0), then i18next, so whatever draws anew reads the new words. */
+async function speak(code: string): Promise<void> {
+  languageForModules(code, i18n.getResourceBundle(code, 'translation'))
+  document.documentElement.lang = code
+  await i18n.changeLanguage(code)
 }
 
 /** ``code`` "" is "As the browser" (konten 1.2.0): the choice kept in this browser goes, the page follows the browser. */
@@ -158,10 +166,7 @@ export async function changeLanguage(code: string): Promise<void> {
       // Nothing was kept, or nothing can be.
     }
     const wanted = browserLanguage()
-    if (await loadTexts(wanted)) {
-      document.documentElement.lang = wanted
-      await i18n.changeLanguage(wanted)
-    }
+    if (await loadTexts(wanted)) await speak(wanted)
     return
   }
   if (!(await loadTexts(code))) return
@@ -170,8 +175,7 @@ export async function changeLanguage(code: string): Promise<void> {
   } catch {
     // Then the choice only holds until the next reload.
   }
-  document.documentElement.lang = code
-  await i18n.changeLanguage(code)
+  await speak(code)
 }
 
 /** The locale for dates and numbers: the chosen language, as the browser understands it. */
