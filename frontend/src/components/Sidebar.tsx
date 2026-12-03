@@ -27,7 +27,7 @@ import { fitWidth, keepWidth, storedWidth, USUAL_WIDTH } from '../lib/sidebarWid
 import { keepFolds, storedFolds } from '../lib/spaceFold'
 import { openInTab } from '../lib/tabs'
 import { baseName, folderOf, noteUrl } from '../lib/vault'
-import { askVaultAction, copyText, FORGET_EVENT, reveal, REVEAL_EVENT, within } from '../lib/vaultActions'
+import { askVaultAction, copyText, FORGET_EVENT, isDeparting, reveal, REVEAL_EVENT, within } from '../lib/vaultActions'
 import { usePeople } from '../lib/people'
 import { useAuth } from '../state/auth'
 import { useStore } from '../state/store'
@@ -283,6 +283,8 @@ export function Sidebar({ activeNote, activeFolder, onNote: choose, onFolder }: 
         })
         continue
       }
+      // On its way (moved, renamed, into the trash): forgotten once it went, not asked after meanwhile.
+      if (isDeparting(path)) continue
       vaultApi.folder(path, 0, Math.max(PAGE, listing.loaded)).then(
         (fresh) =>
           setListings((current) =>

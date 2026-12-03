@@ -47,6 +47,30 @@ export function forget(path: string): void {
   window.dispatchEvent(new CustomEvent<string>(FORGET_EVENT, { detail: path }))
 }
 
+/**
+ * Folders on their way (a move, a rename, the trash under way). The vault's revision changes while the server is still
+ * answering, and the sidebar reads everything again: asked after the old path, the server said 404. Marked from before
+ * the request until it is forgotten, the sidebar leaves such a folder alone.
+ */
+const departing = new Set<string>()
+
+export function isDeparting(path: string): boolean {
+  for (const root of departing) if (within(path, root)) return true
+  return false
+}
+
+/** Runs `work` (the move or the trash of `path`) with `path` marked as on its way; once it went, it is forgotten. */
+export async function depart<T>(path: string, work: () => Promise<T>): Promise<T> {
+  departing.add(path)
+  try {
+    const result = await work()
+    forget(path)
+    return result
+  } finally {
+    departing.delete(path)
+  }
+}
+
 /** A folder to show open in the sidebar (a folder just made, and the folders on its way). */
 export const REVEAL_EVENT = 'nexlore:reveal'
 

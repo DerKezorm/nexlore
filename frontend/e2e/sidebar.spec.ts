@@ -73,6 +73,50 @@ test('the context menu makes a folder, moves a note into it, renames the folder 
   expect(problems).toEqual([])
 })
 
+test('a folder being renamed is not asked after while the sidebar reads the changed vault again', async ({ page }) => {
+  test.slow()
+  const problems = collectProblems(page)
+  await page.goto('/note/Zoo/Tidy/Keep.md')
+  await row(page, 'Tidy').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'New folder' }).click()
+  const naming = page.getByTestId('name-dialog')
+  await naming.getByLabel('Name').fill('Drawer')
+  // Made and shown open: its listing is read, so a reading of everything would ask after it again.
+  const listed = page.waitForResponse((response) => decodeURIComponent(response.url()).includes('/api/folder?path=Zoo/Tidy/Drawer&'))
+  await naming.getByRole('button', { name: 'Create' }).click()
+  expect((await listed).status()).toBe(200)
+
+  // The server renames at once; its answer is held back until the app read the vault again. It does so when the
+  // vault's revision changes, which a scan running beside it brought about in CI: here the polled answer says so.
+  let moved = false
+  let reread = false
+  page.on('request', (request) => {
+    if (moved && request.url().includes('/api/spaces') && request.method() === 'GET') reread = true
+  })
+  await page.route('**/api/index/progress', async (route) => {
+    const answer = await route.fetch()
+    const progress = (await answer.json()) as { revision?: number }
+    if (moved && progress.revision !== undefined) progress.revision += 1000
+    await route.fulfill({ response: answer, json: progress })
+  })
+  await page.route('**/api/move', async (route) => {
+    const answer = await route.fetch()
+    moved = true
+    const until = Date.now() + 25_000
+    while (!reread && Date.now() < until) await new Promise((done) => setTimeout(done, 100))
+    // The folders read again meanwhile have their answers.
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+    await route.fulfill({ response: answer })
+  })
+  await row(page, 'Drawer').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Rename …' }).click()
+  await naming.getByLabel('Name').fill('Chest')
+  await naming.getByRole('button', { name: 'Rename' }).click()
+  await expect(row(page, 'Chest')).toBeVisible({ timeout: 30_000 })
+  expect(reread).toBe(true)
+  expect(problems).toEqual([])
+})
+
 test('a note renamed from the sidebar while it is open takes its page along', async ({ page }) => {
   const gone: string[] = []
   page.on('response', (response) => {

@@ -14,7 +14,7 @@ import { errorText } from '../lib/errors'
 import { ensureFolder } from '../lib/folders'
 import { fileRoute } from '../lib/markdown'
 import { baseName, decodedOrNull, folderOf, noteUrl } from '../lib/vault'
-import { announceLeaving, forget, reveal, VAULT_ACTION_EVENT, within, type VaultAction } from '../lib/vaultActions'
+import { announceLeaving, depart, reveal, VAULT_ACTION_EVENT, within, type VaultAction } from '../lib/vaultActions'
 import { useAuth } from '../state/auth'
 import { useStore } from '../state/store'
 import { ColorField, SymbolColorDialog, SymbolPicker, hexOf, type ColorChoice, type SymbolColor } from '../vendor/nexui'
@@ -45,8 +45,7 @@ export function VaultActions() {
   const moveTo = async (path: string, destination: string, how: typeof vaultApi.move = vaultApi.move, withFolder = false) => {
     const affected = here.current !== null && within(here.current, path)
     if (affected) await announceLeaving(here.current!)
-    const moved = await how(path, destination, withFolder)
-    forget(path)
+    const moved = await depart(path, () => how(path, destination, withFolder))
     await reload()
     reveal(moved.path.includes('/') ? folderOf(moved.path) : moved.path)
     if (affected && here.current) {
@@ -88,8 +87,7 @@ export function VaultActions() {
   const trash = async (path: string, along: string[]) => {
     const affected = here.current !== null && within(here.current, path)
     if (affected) await announceLeaving(here.current!)
-    await vaultApi.remove(path, along)
-    forget(path)
+    await depart(path, () => vaultApi.remove(path, along))
     await reload()
     if (affected) navigate('/note')
   }
