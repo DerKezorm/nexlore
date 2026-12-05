@@ -33,6 +33,7 @@ export function securityAccount(me: Me): SecurityAccount {
     totp: me.two_factor,
     factorState: me.factor_state,
     recoveryLeft: me.two_factor_recovery_left,
+    passkeys: me.passkeys ?? 0,
     passkeysCanAdd: me.passkeys_can_add !== false,
     operator: me.role === 'operator',
   }

@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from .. import __version__
 from ..config import get_settings
@@ -216,6 +216,9 @@ def check_language(language: str) -> str:
 
 def account_view(account: AccountRow, db: Session | None = None) -> dict[str, Any]:
     store = KontenStore(db) if db is not None else None
+    # The passkeys of the account: a second factor too, with recovery codes of their own (konten 1.4.0).
+    held = object_session(account) if db is None else db
+    passkey_count = len(KontenStore(held).passkeys_of(account.id)) if held is not None else 0
     waiting = KontenStore._waiting(account)
     formers = former_names_of(db, account.id) if db is not None else []
     return {
@@ -253,7 +256,10 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
             nexkonten.SECOND_FACTOR_ACTIVE if account.totp_secret_enc else nexkonten.SECOND_FACTOR_NONE),
         # NEXLORE_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody.
         "second_factor_off": nexkonten.factor.switched_off(),
-        "two_factor_recovery_left": len(totp.load_recovery(account.totp_recovery)) if account.totp_secret_enc else 0,
+        # Codes of any second factor, the app or a passkey alone (konten 1.4.0).
+        "two_factor_recovery_left": (
+            len(totp.load_recovery(account.totp_recovery)) if account.totp_secret_enc or passkey_count else 0),
+        "passkeys": passkey_count,
         "password_changed_at": account.password_changed_at.isoformat() if account.password_changed_at else None,
         "created_at": account.created_at.isoformat(),
         "last_seen_at": account.last_seen_at.isoformat() if account.last_seen_at else None,
@@ -409,11 +415,12 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
             path="/api/auth",
         )
         logger.info("Password accepted, second factor waiting name=%s", account.name)
-        # The answer of 1.16.0 stays as it was; ``code: false`` is the module's ``next`` = ``passkey``.
+        # The answer of 1.16.0 stays as it was; ``code: false`` is the module's ``next`` = ``passkey`` without codes.
         answer: dict[str, Any] = {"second_factor": True}
         if store.passkeys_of(account.id):
             answer["passkey"] = True
-        if step == nexkonten.NEXT_PASSKEY:
+        if step == nexkonten.NEXT_PASSKEY and not totp.load_recovery(account.totp_recovery):
+            # A passkey alone and no recovery code left: nothing a code field could take (konten 1.4.0).
             answer["code"] = False
         return answer
     konten_login.succeeded(store, account.id)

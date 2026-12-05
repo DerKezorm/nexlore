@@ -443,3 +443,138 @@ def test_turning_it_off_goes_through_the_module_with_its_brake(client: TestClien
     sign_out(client)
     answer = client.post("/api/auth/login", json={"name": "tester", "password": PASSWORD})
     assert answer.status_code == 200 and "second_factor" not in answer.json()
+
+
+# --- The same in every nex app (konten 1.4.0) -------------------------------------------------------------------------
+
+
+def _passkey_person(name: str, *, sign_in_kind: str = "") -> TestClient:
+    """A signed-in account on localhost, where the server adds passkeys without a public https address. With
+    ``sign_in_kind`` an account without a password (only at its provider), its session just begun (fresh)."""
+    client = TestClient(app, base_url="http://localhost", headers={"X-Nexlore-Client": f"tab-{name:0<8}"})
+    if sign_in_kind:
+        with SessionLocal() as db:
+            row = Account(name=name, role="member", sign_in=sign_in_kind, oidc_subject=f"sub-{name}",
+                          email=f"{name}@example.com")
+            db.add(row)
+            db.commit()
+            db.expunge(row)
+        sign_in(client, row)
+    else:
+        sign_in(client, make_account(name))
+    return client
+
+
+def _add_passkey(client: TestClient, password: str = PASSWORD, name: str = "Phone"):
+    from .nexkonten.webauthn_device import Device
+
+    begun = client.post("/api/auth/passkeys/begin", json={"password": password})
+    assert begun.status_code == 200, begun.text
+    device = Device("http://localhost", "localhost")
+    return client.post("/api/auth/passkeys/finish", json={
+        "token": begun.json()["token"], "credential": device.create(begun.json()["options"]), "name": name})
+
+
+def _seal_app(name: str) -> None:
+    """An authenticator app set up before (as an older version let an account without a password do)."""
+    with SessionLocal() as db:
+        row = db.scalar(select(Account).where(Account.name == name))
+        assert row is not None
+        row.totp_secret_enc = totp.seal_seed(RFC_SEED)
+        db.commit()
+
+
+def test_an_account_without_a_password_sets_up_no_app_but_turns_off_one_from_before(operator: Account) -> None:
+    """Point 1: begin and confirm refuse it (``oidc_account``); an app it has from before it turns off with a fresh
+    sign-in at its provider (no password), not with an older session."""
+    other = _passkey_person("idp-anna", sign_in_kind=SIGN_IN_OIDC)
+    for path, body in (("/api/auth/totp/begin", None), ("/api/auth/totp/confirm", {"code": "123456", "password": ""})):
+        refused = other.post(path, json=body)
+        assert refused.status_code == 409 and refused.json()["detail"]["code"] == "oidc_account", path
+    _seal_app("idp-anna")
+    from app.models import AuthSession
+
+    with SessionLocal() as db:
+        for row in db.scalars(select(AuthSession)):
+            row.created_at = row.created_at.replace(year=row.created_at.year - 1)
+        db.commit()
+    stale = other.post("/api/auth/totp/disable", json={"password": ""})
+    assert stale.status_code == 403 and stale.json()["detail"]["code"] == "fresh_sign_in_required"
+    fresh = _passkey_person("idp-anna2", sign_in_kind=SIGN_IN_OIDC)
+    _seal_app("idp-anna2")
+    done = fresh.post("/api/auth/totp/disable", json={"password": ""})
+    assert done.status_code == 200 and done.json()["two_factor"] is False
+
+
+def test_new_codes_with_any_second_factor_a_passkey_alone_too(operator: Account) -> None:
+    """Point 2: new codes need a second factor (``factor_missing`` without), not the app; confirmed with the password,
+    an account without one with a fresh sign-in at its provider."""
+    anna = _passkey_person("anna-keys")
+    missing = anna.post("/api/auth/totp/recovery", json={"password": PASSWORD})
+    assert missing.status_code == 409 and missing.json()["detail"]["code"] == "factor_missing"
+    first = _add_passkey(anna).json()["recovery_codes"]
+    assert anna.post("/api/auth/totp/recovery", json={"password": "not the password"}).status_code == 401
+    renewed = anna.post("/api/auth/totp/recovery", json={"password": PASSWORD})
+    assert renewed.status_code == 200, renewed.text
+    codes = renewed.json()["recovery_codes"]
+    assert len(codes) == factor.RECOVERY_CODES and set(codes).isdisjoint(first)
+    assert renewed.json()["account"]["two_factor_recovery_left"] == factor.RECOVERY_CODES
+    idp = _passkey_person("idp-keys", sign_in_kind=SIGN_IN_OIDC)
+    assert _add_passkey(idp, password="").status_code == 200
+    without = idp.post("/api/auth/totp/recovery", json={"password": ""})
+    assert without.status_code == 200 and len(without.json()["recovery_codes"]) == factor.RECOVERY_CODES
+
+
+def test_the_first_passkey_brings_the_codes_a_later_one_keeps_them(operator: Account) -> None:
+    """Point 3: the first second factor brings recovery codes, also a passkey; the next passkey keeps them, and
+    removing the last factor takes them along."""
+    anna = _passkey_person("anna-first")
+    first = _add_passkey(anna)
+    assert first.status_code == 200, first.text
+    assert first.json()["name"] == "Phone" and len(first.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    second = _add_passkey(anna, name="Laptop")
+    assert second.status_code == 200 and second.json()["recovery_codes"] is None
+    # An account that has the app (and its codes) gets no new ones from a passkey either.
+    with_app = _passkey_person("anna-app")
+    enrol(with_app)
+    assert _add_passkey(with_app).json()["recovery_codes"] is None
+    for key in anna.get("/api/auth/passkeys").json():
+        gone = anna.request("DELETE", f"/api/auth/passkeys/{key['uid']}", json={"password": PASSWORD})
+        assert gone.status_code == 200, gone.text
+    assert gone.json()["two_factor_recovery_left"] == 0 and gone.json()["passkeys"] == 0
+
+
+def test_a_passkey_account_with_codes_gets_the_code_field_at_sign_in(client: TestClient, operator: Account) -> None:
+    """Point 4: where the operator requires a second factor (a passkey is then the second step), after the password an
+    account with a passkey alone gets the code field while it has codes, and the code step takes a recovery code;
+    ``code: false`` only when none are left."""
+    anna = _passkey_person("anna-sign")
+    codes = _add_passkey(anna).json()["recovery_codes"]
+    enrol(client)
+    assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
+    browser = TestClient(app, base_url="http://localhost", headers={"X-Nexlore-Client": "tab-browser0"})
+    answer = browser.post("/api/auth/login", json={"name": "anna-sign", "password": PASSWORD})
+    assert answer.status_code == 200 and answer.json() == {"second_factor": True, "passkey": True}
+    assert code_step(browser, "000000").status_code == 401
+    signed = code_step(browser, codes[0])
+    assert signed.status_code == 200, signed.text
+    assert browser.get("/api/auth/me").json()["two_factor_recovery_left"] == factor.RECOVERY_CODES - 1
+    with SessionLocal() as db:
+        row = db.scalar(select(Account).where(Account.name == "anna-sign"))
+        assert row is not None
+        row.totp_recovery = ""
+        db.commit()
+    late = TestClient(app, base_url="http://localhost", headers={"X-Nexlore-Client": "tab-browser1"})
+    answer = late.post("/api/auth/login", json={"name": "anna-sign", "password": PASSWORD})
+    assert answer.json() == {"second_factor": True, "passkey": True, "code": False}
+
+
+def test_me_names_the_number_of_passkeys(operator: Account) -> None:
+    """Point 5: ``me`` counts the passkeys (``SecurityAccount.passkeys``) and the codes of a passkey alone."""
+    anna = _passkey_person("anna-count")
+    me = anna.get("/api/auth/me").json()
+    assert me["passkeys"] == 0 and me["two_factor_recovery_left"] == 0
+    _add_passkey(anna)
+    _add_passkey(anna, name="Laptop")
+    me = anna.get("/api/auth/me").json()
+    assert me["passkeys"] == 2 and me["two_factor"] is False and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
