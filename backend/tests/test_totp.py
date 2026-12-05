@@ -578,3 +578,32 @@ def test_me_names_the_number_of_passkeys(operator: Account) -> None:
     _add_passkey(anna, name="Laptop")
     me = anna.get("/api/auth/me").json()
     assert me["passkeys"] == 2 and me["two_factor"] is False and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
+
+
+def test_an_account_on_the_required_page_adds_a_passkey_and_is_free_then(client: TestClient, operator: Account) -> None:
+    """E70: where the operator requires a second factor, the page that asks for it offers a passkey beside the app.
+    Its calls answer while the session may only set a factor up; the first passkey brings the codes and ends the duty.
+    An account without a password (its provider checks no factor) is told ``required`` and takes the same way, without
+    a password; nexlore asks the duty itself only of password accounts (``totp.setup_required``)."""
+    enrol(client)
+    assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
+    anna = _passkey_person("anna-owed")
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is True and me["factor_state"] == "required"
+    assert anna.get("/api/spaces").json()["detail"]["code"] == "second_factor_setup_required"
+    assert anna.get("/api/auth/passkeys").json() == []
+    added = _add_passkey(anna)
+    assert added.status_code == 200, added.text
+    assert len(added.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "passkey"
+    assert me["passkeys"] == 1 and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
+    assert anna.get("/api/spaces").status_code == 200
+
+    idp = _passkey_person("idp-owed", sign_in_kind=SIGN_IN_OIDC)
+    assert idp.get("/api/auth/me").json()["factor_state"] == "required"
+    added = _add_passkey(idp, password="")
+    assert added.status_code == 200, added.text
+    assert len(added.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    me = idp.get("/api/auth/me").json()
+    assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False

@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AppShell } from './components/AppShell'
-import { AuthFrame } from './components/AuthFrame'
-import { SecondFactor } from './pages/settings/SecurityBoxes'
+import { SecondFactorFirst } from './pages/settings/SecondFactorFirst'
 import { CalendarPage } from './pages/CalendarPage'
 import { CleanupPage } from './pages/CleanupPage'
 import { AppConnectRoute } from './pages/AppConnectRoute'
@@ -25,7 +24,6 @@ import { SearchPage } from './pages/SearchPage'
 import { useAuth } from './state/auth'
 import { signedOutHere } from './api/client'
 import { StoreProvider } from './state/store'
-import { TextLink } from './vendor/nexui'
 
 /** The app itself only for a signed-in account; everybody else goes to the sign-in, and back here afterwards. */
 function SignedIn({ children }: { children: ReactNode }) {
@@ -41,23 +39,6 @@ function SignedIn({ children }: { children: ReactNode }) {
   if (status === 'error') return <p className="p-6 text-sm text-bad-500">{t('errors.byCode.internal_error')}</p>
   if (me?.second_factor_setup_required) return <SecondFactorFirst />
   return <StoreProvider>{children}</StoreProvider>
-}
-
-/**
- * The operator requires a second factor and this account has none yet. The server answers everything else with 403,
- * so nothing else is offered: setting it up, or signing out.
- */
-function SecondFactorFirst() {
-  const { t } = useTranslation()
-  const { me, signOut } = useAuth()
-  return (
-    <AuthFrame title={t('twofactor.requiredTitle')} text={t('twofactor.requiredText')}>
-      {me && <SecondFactor me={me} />}
-      <div className="text-center">
-        <TextLink onClick={() => void signOut()}>{t('me.signOut')}</TextLink>
-      </div>
-    </AuthFrame>
-  )
 }
 
 export default function App() {

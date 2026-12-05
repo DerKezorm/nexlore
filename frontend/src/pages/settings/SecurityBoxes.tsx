@@ -40,9 +40,9 @@ export function securityAccount(me: Me): SecurityAccount {
 }
 
 /**
- * The second factor (authenticator app) and the recovery codes. Also the only content of the page an account sees
- * while the operator requires a second factor it has not set up yet (`App.tsx`, `SecondFactorFirst`): the module loads
- * the account again only after the new codes were put away ("I have them"), so the page shows them before it leaves.
+ * The second factor (authenticator app) and the recovery codes. Also on the page an account sees while the operator
+ * requires a second factor it has not set up yet (`SecondFactorFirst`, beside `PasskeysBox`): the module loads the
+ * account again only after the new codes were put away ("I have them"), so the page shows them before it leaves.
  */
 export function SecondFactor({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
@@ -50,7 +50,8 @@ export function SecondFactor({ me }: { me: Me }) {
   return <SecondFactorBoxes t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
 }
 
-/** The own passkeys: list, add (one window: name and password, then the browser), remove. */
+/** The own passkeys: list, add (one window: name and password, then the browser), remove. Also on the page that
+ * requires a second factor (`SecondFactorFirst`): the first passkey is one, its codes shown before the page leaves. */
 export function PasskeysBox({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const { refresh } = useAuth()
