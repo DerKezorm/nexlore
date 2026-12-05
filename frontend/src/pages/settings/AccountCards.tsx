@@ -26,8 +26,7 @@ import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, languageField, PAGES, 
 import { oidcErrorKey } from '../../vendor/nexoidc/oidc'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
-import { SecondFactor } from './SecondFactorBoxes'
-import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
+import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactor, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
 
 /** What an action of these cards says afterwards, and the problem it ran into. */
 function useCardAction() {
@@ -385,7 +384,7 @@ export function SecurityCard({ me }: { me: Me }) {
 
       <SecondFactor me={me} />
 
-      <PasskeysBox signedInByPassword={me.sign_in === 'password'} canAdd={me.passkeys_can_add !== false} operator={me.role === 'operator'} />
+      <PasskeysBox me={me} />
 
       <SessionsBox busy={action.busy} onEverywhere={() => action.run(() => authApi.logoutEverywhere(), t('me.sessions.done'))} />
 

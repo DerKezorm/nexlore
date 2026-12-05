@@ -181,8 +181,8 @@ Stand 25.11.2026 abends, Zweig `konten`, auf `main` mit dem neuen Einstellungs-L
 | Einstellungen | `passkeys_allowed`, `smtp_sender_name`, `mail_last_*` |
 
 **Frontend:** `pages/AuthPages.tsx` (Einrichtung, Anmelden, Passwort vergessen, Neues Passwort, E-Mail-Link,
-Einladung), `pages/settings/AccountCards.tsx`, `SecondFactorBoxes.tsx`, `SecurityBoxes.tsx` (Profil und Sicherheit aus
-`PAGES`), `pages/settings/AccountsList.tsx` und `accountList.ts` (Kontenliste 0.3.9/0.3.10 mit „Verwalten“, CAPS:
+Einladung), `pages/settings/AccountCards.tsx` (Profil und Sicherheit aus `PAGES`), `SecurityBoxes.tsx` (seit konten 1.4.0
+nur noch Adapter auf die Kästen des Moduls, `vendor/nexkonten/SecurityBoxes.tsx`), `pages/settings/AccountsList.tsx` und `accountList.ts` (Kontenliste 0.3.9/0.3.10 mit „Verwalten“, CAPS:
 alles an außer `restore` und `inviteRole`), Karte „Alle Bereiche“ bleibt darunter; Bausatz `ui` in nexlores Türkis
 (`styles/index.css`, `--nexui-*` hell und dunkel), `lucide-react` nur für Bausatz und Kontoseiten; eigene Kontotexte
 unter `me.*`.

@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AppShell } from './components/AppShell'
 import { AuthFrame } from './components/AuthFrame'
-import { SecondFactor } from './pages/settings/SecondFactorBoxes'
+import { SecondFactor } from './pages/settings/SecurityBoxes'
 import { CalendarPage } from './pages/CalendarPage'
 import { CleanupPage } from './pages/CleanupPage'
 import { AppConnectRoute } from './pages/AppConnectRoute'
