@@ -886,5 +886,32 @@
       "Die Symbole kommen mit der Seite, nichts wird mehr nachgeladen: die Liste der Lucide-Symbole (fast ein halbes Megabyte) fällt weg.",
       "Für Betreiber: `/api/app/1` nennt die Symbole als lucide-Namen, wenn die App `X-Nex-Symbols: lucide` sendet (Fähigkeit `lucide_symbols`), sonst wie bisher als `l:` und Name. MCP `create_space` nimmt einen Namen der Liste und eine Farbe als #rrggbb."
     ]
+  },
+  "1.23.0": {
+    "lead": "Anmeldung und Sicherheit sind jetzt in allen nex-Apps gleich: Ein Passkey zählt überall als zweiter Faktor, auch für Konten ohne Passwort.",
+    "sections": [
+      {
+        "title": "Ein Abschnitt Sicherheit",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Passwort, Authenticator-App, Passkeys, Wiederherstellungscodes und „Überall sonst abmelden“ stehen in denselben Kästen wie in den anderen nex-Apps. Einen Passkey legst du in einem Fenster an, sein Name kommt vom Gerät. Vor „Überall sonst abmelden“ fragt nexlore noch einmal nach."
+      },
+      {
+        "title": "Passkey als zweiter Faktor, auch ohne Passwort",
+        "where": "Mein Konto › Sicherheit › Passkeys",
+        "body": "Verlangt der Betreiber einen zweiten Faktor von allen, gilt das jetzt auch für Konten, die sich nur über einen Anbieter anmelden. Ihr Weg ist ein Passkey, eine Authenticator-App bekommen sie nicht. Bis dahin zeigt nexlore nur die Seite, die den zweiten Faktor verlangt, und dort steht jetzt „Passkey hinzufügen“."
+      },
+      {
+        "title": "Wiederherstellungscodes für jeden zweiten Faktor",
+        "where": "Mein Konto › Sicherheit › Wiederherstellungscodes",
+        "body": "Mit dem ersten Passkey bekommst du Wiederherstellungscodes, auch ohne Authenticator-App, und neue erzeugst du mit jedem zweiten Faktor. Bei der Anmeldung steht das Feld für einen Code bereit, solange du welche übrig hast."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Meldest du dich über einen Anbieter an, der den zweiten Faktor nicht selbst prüft, fragt nexlore danach deinen Passkey ab, so wie nach dem Passwort. Bisher ging das nur mit dem Code der Authenticator-App.",
+      "Nicht betroffen ist, wer über einen Anbieter kommt, dem der Betreiber den zweiten Faktor anvertraut, und ein Konto ohne Passwort auf einem Server, auf dem sich kein Passkey anlegen lässt (Passkeys aus oder keine öffentliche Adresse mit https).",
+      "Gekoppelte Geräte und Schlüssel eines Kontos, das den zweiten Faktor noch schuldet, ruhen, bis er eingerichtet ist. Ein Konto, das nur über vertraute Anbieter kommt, behält sie.",
+      "Eine Authenticator-App von früher an einem Konto ohne Passwort schaltest du mit einer frischen Anmeldung beim Anbieter ab."
+    ]
   }
 }

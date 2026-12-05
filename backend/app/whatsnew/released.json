@@ -146,5 +146,9 @@
   "1.21.0": {
     "de": "sha256-BJNHDERsR03aM+sCyrwr5W0XYs/ZyEEs+2yS5D89M7c=",
     "en": "sha256-erkMDHdfmLjbl8XvjRBx3dE6i5NdvuEcS42cZg9fZ1o="
+  },
+  "1.22.0": {
+    "de": "sha256-X+Hs0SmFct9rDw6aPTBx+YN9/BtcLD56NSKaG3yS15c=",
+    "en": "sha256-mhgUJhBDCPNBIxTQTys5NL0gU9bj/y1NhTVZdwiVh50="
   }
 }

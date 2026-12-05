@@ -886,5 +886,32 @@
       "The symbols come with the page and nothing is loaded later: the list of Lucide symbols (almost half a megabyte) is gone.",
       "For operators: `/api/app/1` names the symbols as lucide names when the app sends `X-Nex-Symbols: lucide` (feature `lucide_symbols`), otherwise as `l:` and the name as before. MCP `create_space` takes a name of the list and a colour as #rrggbb."
     ]
+  },
+  "1.23.0": {
+    "lead": "Sign-in and security are now the same in every nex app: a passkey counts as the second factor everywhere, also for accounts without a password.",
+    "sections": [
+      {
+        "title": "One section Security",
+        "where": "Settings › My account › Security",
+        "body": "Password, authenticator app, passkeys, recovery codes and “Sign out everywhere else” stand in the same boxes as in the other nex apps. You add a passkey in one window, its name comes from the device. Before “Sign out everywhere else” nexlore asks once more."
+      },
+      {
+        "title": "A passkey as the second factor, also without a password",
+        "where": "My account › Security › Passkeys",
+        "body": "When the operator requires a second factor of everybody, that now holds for accounts that sign in through a provider only, too. Their way is a passkey; an authenticator app they do not get. Until then nexlore shows only the page that asks for the second factor, and it now has “Add passkey”."
+      },
+      {
+        "title": "Recovery codes for any second factor",
+        "where": "My account › Security › Recovery codes",
+        "body": "The first passkey brings recovery codes, also without an authenticator app, and you make new ones with any second factor. At sign-in the field for a code is there as long as you have some left."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "When you sign in through a provider that does not check the second factor itself, nexlore asks for your passkey afterwards, as after the password. Before, only the code of the authenticator app worked there.",
+      "Not affected: whoever comes through a provider the operator trusts with the second factor, and an account without a password on a server where no passkey can be added (passkeys off, or no public address with https).",
+      "Paired devices and keys of an account that still owes the second factor rest until it is set up. An account that comes through trusted providers only keeps them.",
+      "An authenticator app from before on an account without a password you turn off with a fresh sign-in at the provider."
+    ]
   }
 }
