@@ -139,7 +139,7 @@ def finish_sign_in(payload: FinishIn, request: Request, response: Response, db: 
     account = db.get(AccountRow, int(konto.id))
     assert account is not None
     if not settings_service.get(db, "password_login") and account.role != "operator" and \
-            account.sign_in == SIGN_IN_PASSWORD and pending is not None:
+            account.sign_in == SIGN_IN_PASSWORD and pending is not None and not pending.by_provider:
         raise error("password_login_off", "Sign-in with a password is turned off.", 403)
     nexkonten.login.succeeded(store, account.id)
     logger.info("Signed in with a passkey name=%s", account.name)

@@ -261,12 +261,16 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         row = s.db.get(AccountRow, signed.account_id)
         assert row is not None
         logs.set_actor(row.name)
-        if signed.second_factor_due:
-            # The provider is not trusted with the second factor and the account has one here: the same waiting
-            # sign-in as after the password, the code step of the sign-in page finishes it.
-            response = _redirect(flow.arrived(arrival, CODE_STEP), request)
-            response.set_cookie(PENDING_COOKIE, totp.start_pending(row.id), max_age=totp.PENDING_SECONDS,
-                                httponly=True, samesite="lax", secure=secure_cookie(request), path="/api/auth")
+        step = _step_after_provider(s.db, row, trusted=arrival.provider.trusts_second_factor) \
+            if signed.second_factor_due else ""
+        if step:
+            # The provider is not trusted with the second factor and the account has one here (an authenticator or a
+            # passkey): the same waiting sign-in as after the password, the second step of the sign-in page (the code
+            # or the passkey, ``common.next_step``) finishes it.
+            response = _redirect(flow.arrived(arrival, step), request)
+            response.set_cookie(PENDING_COOKIE, totp.start_pending(row.id, by_provider=True),
+                                max_age=totp.PENDING_SECONDS, httponly=True, samesite="lax",
+                                secure=secure_cookie(request), path="/api/auth")
             logger.info("Provider accepted, second factor waiting name=%s", row.name)
             return response
         response = _redirect(flow.arrived(arrival), request)
@@ -275,6 +279,28 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         via = SESSION_VIA_PROVIDER if arrival.provider.trusts_second_factor else SESSION_VIA_PASSWORD
         sign_in(s.db, request, response, row, via, tell=True)
         return response
+
+
+def _step_after_provider(db: Any, row: AccountRow, *, trusted: bool) -> str:
+    """konten 1.4.0, the same as after the password: where ``common.next_step`` sends the account after a provider,
+    as the address of the sign-in page's second step (``passkey=1``: the account has passkeys; ``code=0``: a passkey
+    alone and no recovery code left), or "" where it goes straight on (the required page, if it owes a factor)."""
+    from ..services.konten_store import KontenStore
+    from ..vendor import nexkonten
+
+    store = KontenStore(db)
+    konto = store.get_account(row.id)
+    if konto is None:
+        return ""
+    step = nexkonten.common.next_step(store, konto, provider_checked=trusted)
+    if step not in (nexkonten.NEXT_SECOND_FACTOR, nexkonten.NEXT_PASSKEY):
+        return ""
+    where = CODE_STEP
+    if store.passkeys_of(row.id):
+        where += "&passkey=1"
+    if step == nexkonten.NEXT_PASSKEY and not totp.load_recovery(row.totp_recovery):
+        where += "&code=0"
+    return where
 
 
 @router.get("/callback", summary="The return from the provider of the entry oidc (the address before the list)")

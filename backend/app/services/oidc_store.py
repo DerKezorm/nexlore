@@ -257,7 +257,9 @@ class SqlStore:
             name=row.name,
             blocked=row.blocked_at is not None or row.deleted_at is not None,
             has_password=row.sign_in == SIGN_IN_PASSWORD and bool(row.password_hash),
-            has_second_factor=bool(row.totp_secret_enc),
+            # A passkey is a second factor too (konten 1.4.0): the module parks the sign-in, and the callback asks
+            # ``common.next_step`` which step comes (the code, the passkey, or none).
+            has_second_factor=bool(row.totp_secret_enc) or bool(KontenStore(self.db).passkeys_of(row.id)),
         )
 
     def clean_name(self, raw: str) -> str:

@@ -46,6 +46,7 @@ from ..models import (
     AppPairing,
     AuthSession,
     McpKey,
+    OidcLink,
     OidcProvider,
     utcnow,
 )
@@ -571,7 +572,18 @@ class KontenStore:
         if row is None:
             return False
         possible = self.passkeys_allowed() and passkeys.can_add(settings_service.public_url(self.db) or "")
-        return nexkonten.common.factor_spared(self._account(row), passkeys_possible=possible)
+        return nexkonten.common.factor_spared(self._account(row), passkeys_possible=possible,
+                                              trusted_providers_only=self._trusted_providers_only(row.id))
+
+    def _trusted_providers_only(self, account_id: int) -> bool:
+        """At least one link to a provider, and every linked provider is trusted with the second factor: the devices
+        and keys of an account without a password are spared then as its sign-ins are (konten 1.4.0)."""
+        trusts = list(self.db.scalars(
+            select(OidcProvider.trusts_second_factor)
+            .join(OidcLink, OidcLink.provider_id == OidcProvider.id)
+            .where(OidcLink.account_id == account_id)
+        ))
+        return bool(trusts) and all(trusts)
 
     # --- Pictures ------------------------------------------------------------------------------------------------
     def set_provider_picture(self, account_id: AccountId, picture: Picture) -> bool:

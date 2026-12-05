@@ -7,18 +7,31 @@ from __future__ import annotations
 
 import logging
 import time
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import OPERATOR, SIGN_IN_OIDC, WRITE, Account, Membership, OidcLink, OidcProvider, Space
+from app.main import app
+from app.models import (
+    OPERATOR,
+    SESSION_VIA_PROVIDER,
+    SIGN_IN_OIDC,
+    WRITE,
+    Account,
+    Membership,
+    OidcLink,
+    OidcProvider,
+    Space,
+)
 from app.routers.auth import PENDING_COOKIE
-from app.security import decrypt_secret, encrypt_secret, hash_password
+from app.security import SESSION_COOKIE, decrypt_secret, encrypt_secret, hash_password, start_session
 from app.services import accounts, backups, logs, oidc_store, settings_service, totp, vault
 
 from .conftest import PASSWORD, make_account, sign_in
+from .nexkonten.webauthn_device import Device
 from .oidc_helpers import UI, FakeProvider, add_provider, error_in, fresh_browser, link, location, sign_in_via_oidc
 
 AUTHENTIK_ISSUER = "https://sso.example.com/application/o/nexlore/"
@@ -706,3 +719,141 @@ def test_a_start_after_a_fingerprint_of_module_1_0_9_makes_a_backup_only_when_th
         db.commit()
     assert oidc_store.migrate_settings() is None
     assert len(backups.entries()) == kept + 1 and _linked_names() == {}
+
+
+# --- konten 1.4.0: passkeys after a provider, and accounts through trusted providers only ------------------------------
+
+PUBLIC = "https://lore.example.com"
+
+
+def _https(cookie: str = "") -> TestClient:
+    browser = TestClient(app, base_url=PUBLIC, follow_redirects=False, headers=UI)
+    if cookie:
+        browser.cookies.set(SESSION_COOKIE, cookie)
+    return browser
+
+
+def _server(**values: object) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, values)
+
+
+def _account_at(entries: list[int], name: str, *, password: bool = False) -> int:
+    """An account (without a password unless ``password``) linked as ``<name>-<n>`` to each provider entry."""
+    with SessionLocal() as db:
+        row = Account(name=name, role="member", sign_in="password" if password else SIGN_IN_OIDC,
+                      password_hash=hash_password(PASSWORD) if password else "", email=f"{name}@example.com")
+        db.add(row)
+        db.flush()
+        for number, entry in enumerate(entries):
+            db.add(OidcLink(provider_id=entry, subject=f"{name}-{number}", account_id=row.id, issuer="test"))
+        db.commit()
+        return row.id
+
+
+def _passkey_for(account_id: int, *, password: str = "") -> Device:
+    """A passkey added through the account page in a session of just now (the first one brings recovery codes)."""
+    with SessionLocal() as db:
+        row = db.get(Account, account_id)
+        assert row is not None
+        browser = _https(start_session(db, row, "127.0.0.1", "tests"))
+    device = Device(PUBLIC, "lore.example.com")
+    begun = browser.post("/api/auth/passkeys/begin", json={"password": password})
+    assert begun.status_code == 200, begun.text
+    done = browser.post("/api/auth/passkeys/finish", json={
+        "token": begun.json()["token"], "name": "Phone", "credential": device.create(begun.json()["options"])})
+    assert done.status_code == 200, done.text
+    return device
+
+
+def _passkey_sign_in(browser: TestClient, device: Device) -> Any:
+    begun = browser.post("/api/auth/passkey/begin")
+    assert begun.status_code == 200, begun.text
+    return browser.post("/api/auth/passkey/finish", json={
+        "token": begun.json()["token"], "credential": device.get(begun.json()["options"])})
+
+
+def test_after_an_untrusted_provider_an_account_without_a_password_gives_its_passkey(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    """konten 1.4.0: after a provider that is not trusted with the second factor ``common.next_step`` decides as after
+    the password. An account without a password whose factor is a passkey waits for it (the sign-in page's second
+    step, ``passkey=1``), and the passkey finishes the sign-in."""
+    entry = add_provider(client, provider, trusts_second_factor=False)
+    _server(public_url=PUBLIC, two_factor_required=True)
+    device = _passkey_for(_account_at([entry["id"]], "nora"))
+    browser = _https()
+    back = sign_in_via_oidc(browser, provider, sub="nora-0")
+    assert location(back) == "/login?step=code&passkey=1"
+    assert browser.cookies.get(PENDING_COOKIE) and browser.get("/api/auth/me").status_code == 401
+    done = _passkey_sign_in(browser, device)
+    assert done.status_code == 200, done.text
+    assert browser.get("/api/auth/me").json()["name"] == "nora"
+
+
+def test_after_a_trusted_provider_the_passkey_is_not_asked(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    """konten 1.4.0: the same account through a provider the entry trusts with the second factor goes straight in
+    (also where it is linked to an untrusted provider as well, so that its devices and keys are not spared)."""
+    entry = add_provider(client, provider, trusts_second_factor=True)
+    other = add_provider(client, provider, slug="other", label="Other", trusts_second_factor=False)
+    _server(public_url=PUBLIC, two_factor_required=True)
+    _passkey_for(_account_at([entry["id"], other["id"]], "nora"))
+    browser = _https()
+    assert location(sign_in_via_oidc(browser, provider, sub="nora-0")) == "/"
+    assert browser.get("/api/auth/me").json()["name"] == "nora"
+
+
+def test_after_an_untrusted_provider_a_password_account_with_a_passkey_alone_waits_for_it(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    """konten 1.4.0: a password account whose only second factor is a passkey waits for it after an untrusted
+    provider too, and "Sign-in with a password is turned off" does not hold back a sign-in parked after a provider."""
+    entry = add_provider(client, provider, trusts_second_factor=False)
+    _server(public_url=PUBLIC, two_factor_required=True, password_login=False)
+    device = _passkey_for(_account_at([entry["id"]], "paula", password=True), password=PASSWORD)
+    browser = _https()
+    assert location(sign_in_via_oidc(browser, provider, sub="paula-0")) == "/login?step=code&passkey=1"
+    assert browser.get("/api/auth/me").status_code == 401
+    done = _passkey_sign_in(browser, device)
+    assert done.status_code == 200, done.text
+    assert browser.get("/api/auth/me").json()["name"] == "paula"
+
+
+def _devices_and_keys_wait(account_id: int) -> bool:
+    from app.services.geraete_config import GeraeteStore
+    from app.services.schluessel_store import SchluesselStore
+
+    with SessionLocal() as db:
+        holder = GeraeteStore(db).holder(account_id)
+        assert holder is not None
+        keys = SchluesselStore(db).keys_wait(account_id)
+        assert holder.factor_owed is keys
+        return keys
+
+
+def test_an_account_through_trusted_providers_only_keeps_its_devices_and_keys(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    """konten 1.4.0 (``trusted_providers_only``): an account without a password linked only to providers the entry
+    trusts with the second factor keeps its paired devices and keys where a factor is required of everybody and a
+    passkey could be added; ``me`` says ``none``. A link to one more provider that is not trusted: they rest, as
+    before, until the account has a passkey."""
+    trusted = add_provider(client, provider, trusts_second_factor=True)
+    untrusted = add_provider(client, provider, slug="other", label="Other", trusts_second_factor=False)
+    _server(public_url=PUBLIC, two_factor_required=True)
+    only = _account_at([trusted["id"]], "tara")
+    with SessionLocal() as db:
+        row = db.get(Account, only)
+        assert row is not None
+        me = _https(start_session(db, row, "127.0.0.1", "tests", SESSION_VIA_PROVIDER)).get("/api/auth/me").json()
+    assert me["factor_state"] == "none" and me["keys_need_second_factor"] is False
+    assert _devices_and_keys_wait(only) is False
+    both = _account_at([trusted["id"], untrusted["id"]], "tom")
+    assert _devices_and_keys_wait(both) is True
+    with SessionLocal() as db:
+        row = db.get(Account, both)
+        assert row is not None
+        me = _https(start_session(db, row, "127.0.0.1", "tests")).get("/api/auth/me").json()
+    assert me["factor_state"] == "required" and me["second_factor_setup_required"] is True

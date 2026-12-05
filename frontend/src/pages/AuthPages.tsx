@@ -226,7 +226,8 @@ export function SetupPage() {
  * line "or" a button per active provider. With the password sign-in turned off only the buttons show, and small at the
  * bottom the operator's way in with the password. An account with a second factor gives the code from its app (or a
  * recovery code, or its passkey) in a second step; the second step comes after a provider, too, when that provider is
- * not trusted with the second factor (`?step=code`, the server parked the sign-in).
+ * not trusted with the second factor (`?step=code`, the server parked the sign-in; `&passkey=1` adds the passkey,
+ * `&code=0` leaves the passkey alone).
  */
 export function LoginPage() {
   const { t } = useTranslation()
@@ -238,9 +239,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(STAY_SIGNED_IN_DEFAULT)
   const [step, setStep] = useState<'password' | 'code'>(params.get('step') === 'code' ? 'code' : 'password')
-  const [passkeyStep, setPasskeyStep] = useState(false)
+  // After a provider that is not trusted with the second factor the server names the second step in the address,
+  // as the password step's answer does (konten 1.4.0): `passkey=1` the account has passkeys, `code=0` no code to ask.
+  const [passkeyStep, setPasskeyStep] = useState(() => params.get('passkey') === '1' && passkeysSupported())
   /** False when a passkey is the only second step (no authenticator: there is no code to ask). */
-  const [codeAsked, setCodeAsked] = useState(true)
+  const [codeAsked, setCodeAsked] = useState(() => params.get('code') !== '0')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Trouble>(params.get('error') ? { code: params.get('error')! } : null)
