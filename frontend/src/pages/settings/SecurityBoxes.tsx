@@ -4,7 +4,6 @@
  * "These devices still have access". Here only what nexlore hands in: its calls (`securityCalls`), its account, its
  * error words, and loading the account again after a change.
  */
-import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { securityCalls, type Me } from '../../api/client'
@@ -41,20 +40,13 @@ export function securityAccount(me: Me): SecurityAccount {
 
 /**
  * The second factor (authenticator app) and the recovery codes. Also the only content of the page an account sees
- * while the operator requires a second factor it has not set up yet (`App.tsx`, `SecondFactorFirst`): the account is
- * loaded again only after the new codes were put away, else the page would leave before showing them.
+ * while the operator requires a second factor it has not set up yet (`App.tsx`, `SecondFactorFirst`): the module loads
+ * the account again only after the new codes were put away ("I have them"), so the page shows them before it leaves.
  */
 export function SecondFactor({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const { refresh } = useAuth()
-  const [codes, setCodes] = useState<string[] | null>(null)
-  const showing = useRef(false)
-  const onCodes = useCallback((made: string[] | null) => {
-    showing.current = made !== null
-    setCodes(made)
-  }, [])
-  const onChanged = useCallback(() => (showing.current ? undefined : refresh()), [refresh])
-  return <SecondFactorBoxes t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={onChanged} codes={codes} onCodes={onCodes} />
+  return <SecondFactorBoxes t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
 }
 
 /** The own passkeys: list, add (one window: name and password, then the browser), remove. */
@@ -64,16 +56,18 @@ export function PasskeysBox({ me }: { me: Me }) {
   return <ModulePasskeysBox t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
 }
 
-/** "Signed-in devices": this browser marked, each signed out alone, "Sign out everywhere else". */
+/** "Signed-in devices": this browser marked, each signed out alone with when and from where, "Sign out everywhere else"
+ * (the module asks once more). */
 export function SessionsBox({ onEverywhere, busy = false }: { onEverywhere: () => Promise<unknown>; busy?: boolean }) {
   const { t, i18n } = useTranslation()
   return <ModuleSessionsBox t={t} problem={problemText} language={i18n.language} calls={securityCalls} onEverywhere={onEverywhere} busy={busy} />
 }
 
-/** After a password set through a link: what still has access, "Disconnect all", or put the list away. */
-export function RemainingAccess({ onDone }: { onDone: () => void }) {
+/** After a password set through a link: what still has access, "Disconnect all", or put the list away. With nothing
+ * left, the line that the operator made the link only where he did (`byOperator`); else nothing. */
+export function RemainingAccess({ onDone, byOperator = false }: { onDone: () => void; byOperator?: boolean }) {
   const { t } = useTranslation()
-  return <ModuleRemainingAccess t={t} problem={problemText} calls={securityCalls} onDone={onDone} />
+  return <ModuleRemainingAccess t={t} problem={problemText} calls={securityCalls} onDone={onDone} byOperator={byOperator} />
 }
 
 /** The emergency switch is down (``NEXLORE_SECOND_FACTOR_OFF``): said plainly, as long as the server says so. */

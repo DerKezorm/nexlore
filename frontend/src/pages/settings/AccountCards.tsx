@@ -386,7 +386,15 @@ export function SecurityCard({ me }: { me: Me }) {
 
       <PasskeysBox me={me} />
 
-      <SessionsBox busy={action.busy} onEverywhere={() => action.run(() => authApi.logoutEverywhere(), t('me.sessions.done'))} />
+      {/* The module asks once more and shows a failure in its window; so the call throws here, not through `action`. */}
+      <SessionsBox
+        busy={action.busy}
+        onEverywhere={async () => {
+          action.setDone(null)
+          await authApi.logoutEverywhere()
+          action.setDone(t('me.sessions.done'))
+        }}
+      />
 
       <CheckboxRow
         label={t(pagePart('security', 'newSignInMail').title)}
@@ -483,6 +491,7 @@ export function AccountNotices({ me }: { me: Me }) {
       <SecondFactorOffNotice on={me.second_factor_off} />
       {(me.new_password_origin || me.password_reset_notice) && (
         <RemainingAccess
+          byOperator={Boolean(me.password_reset_notice)}
           onDone={() => {
             // The operator's link is told once ("The operator made you a link"), put away with the list.
             const seen = me.password_reset_notice ? authApi.resetNoticeSeen().catch(() => undefined) : Promise.resolve()
