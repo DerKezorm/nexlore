@@ -106,10 +106,6 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
     if not gone:
         raise error("not_found", "Not found.", 404)
     db.refresh(row)
-    if not row.totp_secret_enc and not KontenStore(db).passkeys_of(row.id):
-        # The last second factor went; recovery codes for nothing would only be a way around the next one.
-        row.totp_recovery = ""
-        db.commit()
     return account_view(row, db)
 
 
