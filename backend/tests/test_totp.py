@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import SIGN_IN_OIDC, Account
+from app.models import SESSION_VIA_PASSWORD, SESSION_VIA_PROVIDER, SIGN_IN_OIDC, Account
 from app.security import MAX_FAILURES, SESSION_COOKIE, brake, start_session
 from app.services import settings_service, totp
 from app.vendor.nexkonten import factor
@@ -400,7 +400,11 @@ def test_an_mcp_key_waits_while_its_account_must_set_up_a_second_factor(
     assert program.post("/api/mcp", json=ping, headers={"Authorization": f"Bearer {token}"}).status_code == 200
 
 
-def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClient, operator: Account) -> None:
+def test_accounts_from_a_provider_set_up_no_app_and_are_spared_without_a_way_to_a_passkey(
+    client: TestClient, operator: Account
+) -> None:
+    """konten 1.4.0: an account without a password gets no authenticator app; without a public https address no
+    passkey can be added here either, so "second factor for everybody" leaves it in (nobody is shut out)."""
     with SessionLocal() as db:
         row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, oidc_subject="sub-1", email="u@example.com")
         db.add(row)
@@ -410,7 +414,7 @@ def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClie
     other.cookies.set(SESSION_COOKIE, token)
     refused = other.post("/api/auth/totp/begin")
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "oidc_account"
-    # Required mode does not lock such an account out either.
+    # No public address: no passkey possible, so required mode does not lock such an account out.
     enrol(client)
     assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
     assert other.get("/api/spaces").status_code == 200
@@ -583,8 +587,7 @@ def test_me_names_the_number_of_passkeys(operator: Account) -> None:
 def test_an_account_on_the_required_page_adds_a_passkey_and_is_free_then(client: TestClient, operator: Account) -> None:
     """E70: where the operator requires a second factor, the page that asks for it offers a passkey beside the app.
     Its calls answer while the session may only set a factor up; the first passkey brings the codes and ends the duty.
-    An account without a password (its provider checks no factor) is told ``required`` and takes the same way, without
-    a password; nexlore asks the duty itself only of password accounts (``totp.setup_required``)."""
+    (An account without a password: ``test_an_account_without_a_password_owes_a_passkey_where_one_can_be_added``.)"""
     enrol(client)
     assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
     anna = _passkey_person("anna-owed")
@@ -600,10 +603,89 @@ def test_an_account_on_the_required_page_adds_a_passkey_and_is_free_then(client:
     assert me["passkeys"] == 1 and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
     assert anna.get("/api/spaces").status_code == 200
 
-    idp = _passkey_person("idp-owed", sign_in_kind=SIGN_IN_OIDC)
-    assert idp.get("/api/auth/me").json()["factor_state"] == "required"
-    added = _add_passkey(idp, password="")
+
+# --- konten 1.4.0: the duty for an account without a password -----------------------------------------------------------
+
+PUBLIC = "https://lore.example.com"
+
+
+def _idp_person(name: str, *, via: str = SESSION_VIA_PASSWORD, base: str = PUBLIC) -> TestClient:
+    """An account without a password (only at its provider), its session just begun (fresh): ``via`` says whether
+    the provider of that sign-in is trusted with the second factor (``SESSION_VIA_PROVIDER``) or not."""
+    client = TestClient(app, base_url=base, headers={"X-Nexlore-Client": f"tab-{name:0<8}"})
+    with SessionLocal() as db:
+        row = Account(name=name, role="member", sign_in=SIGN_IN_OIDC, oidc_subject=f"sub-{name}",
+                      email=f"{name}@example.com")
+        db.add(row)
+        db.commit()
+        client.cookies.set(SESSION_COOKIE, start_session(db, row, "127.0.0.1", "tests", via))
+    return client
+
+
+def _server(**values: object) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, values)
+
+
+def _locked(client: TestClient) -> bool:
+    """What ``me`` says and what the lock does, which must agree."""
+    me = client.get("/api/auth/me").json()
+    refused = client.get("/api/spaces")
+    locked = refused.status_code == 403 and refused.json()["detail"]["code"] == "second_factor_setup_required"
+    assert me["second_factor_setup_required"] is locked, me
+    assert (me["factor_state"] == "required") is locked, me
+    return locked
+
+
+def test_an_account_without_a_password_owes_a_passkey_where_one_can_be_added(
+    client: TestClient, operator: Account
+) -> None:
+    """konten 1.4.0 (a): the operator asks a factor of everybody, the provider is not trusted with it, the app has a
+    public https address and passkeys are on: the account lands on the required page until it adds a passkey, which
+    it does without a password (a fresh sign-in at its provider); then it is free."""
+    enrol(client)
+    _server(two_factor_required=True, public_url=PUBLIC)
+    idp = _idp_person("idp-owed")
+    assert _locked(idp) is True
+    added = idp.post("/api/auth/passkeys/begin", json={"password": ""})
     assert added.status_code == 200, added.text
-    assert len(added.json()["recovery_codes"]) == factor.RECOVERY_CODES
-    me = idp.get("/api/auth/me").json()
-    assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False
+    from .nexkonten.webauthn_device import Device
+
+    finished = idp.post("/api/auth/passkeys/finish", json={
+        "token": added.json()["token"], "name": "Phone",
+        "credential": Device(PUBLIC, "lore.example.com").create(added.json()["options"])})
+    assert finished.status_code == 200, finished.text
+    assert len(finished.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    assert _locked(idp) is False
+    assert idp.get("/api/auth/me").json()["factor_state"] == "passkey"
+    assert idp.get("/api/spaces").status_code == 200
+
+
+@pytest.mark.parametrize("setting", [
+    {"public_url": ""}, {"public_url": "http://lore.example.com"}, {"public_url": PUBLIC, "passkeys_allowed": False}])
+def test_an_account_without_a_password_is_spared_where_no_passkey_can_be_added(
+    client: TestClient, operator: Account, setting: dict[str, object]
+) -> None:
+    """konten 1.4.0 (b): no public address, only an http one, or passkeys switched off: no passkey can be added here,
+    so the account is not shut out (``common.factor_spared``)."""
+    enrol(client)
+    _server(two_factor_required=True, **setting)
+    idp = _idp_person("idp-spared", base="http://localhost")
+    assert _locked(idp) is False
+    assert idp.get("/api/auth/me").json()["factor_state"] == "none"
+
+
+def test_a_sign_in_through_a_trusted_provider_is_not_locked(client: TestClient, operator: Account) -> None:
+    """konten 1.4.0 (c): the same account, passkeys possible, in a session through a provider the entry trusts with
+    the second factor: nothing to set up (``provider_checked``). A session through an untrusted one is locked."""
+    enrol(client)
+    _server(two_factor_required=True, public_url=PUBLIC)
+    trusted = _idp_person("idp-trusted", via=SESSION_VIA_PROVIDER)
+    assert _locked(trusted) is False
+    assert trusted.get("/api/auth/me").json()["factor_state"] == "none"
+    untrusted = TestClient(app, base_url=PUBLIC, headers={"X-Nexlore-Client": "tab-untrust0"})
+    with SessionLocal() as db:
+        row = db.scalar(select(Account).where(Account.name == "idp-trusted"))
+        assert row is not None
+        untrusted.cookies.set(SESSION_COOKIE, start_session(db, row, "127.0.0.1", "tests", SESSION_VIA_PASSWORD))
+    assert _locked(untrusted) is True

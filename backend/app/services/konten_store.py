@@ -555,11 +555,23 @@ class KontenStore:
         if row.totp_secret_enc:
             # Also a seed that does not open any more: the second factor fails closed.
             return nexkonten.SECOND_FACTOR_ACTIVE
-        state = nexkonten.factor.state(self, account_id)
-        if state == nexkonten.SECOND_FACTOR_REQUIRED and row.sign_in != SIGN_IN_PASSWORD:
-            # An account through a provider brings the provider's second factor.
-            return nexkonten.SECOND_FACTOR_NONE
-        return state
+        # konten 1.4.0: an account without a password owes a factor like every other (a passkey), unless no passkey
+        # can be added here (``provider_checks_factor``).
+        return nexkonten.factor.state(self, account_id)
+
+    def provider_checks_factor(self, account_id: AccountId) -> bool:
+        """konten 1.4.0 (the same in every app): "second factor for everybody" spares an account without a password
+        only where no passkey can be added here: passkeys switched off, or no public https address
+        (``common.factor_spared``). A session through a provider the entry trusts with the second factor is spared by
+        its own ``via`` (``provider_checked``), not here."""
+        from ..vendor.nexkonten import passkeys
+        from . import settings_service
+
+        row = self._row(account_id)
+        if row is None:
+            return False
+        possible = self.passkeys_allowed() and passkeys.can_add(settings_service.public_url(self.db) or "")
+        return nexkonten.common.factor_spared(self._account(row), passkeys_possible=possible)
 
     # --- Pictures ------------------------------------------------------------------------------------------------
     def set_provider_picture(self, account_id: AccountId, picture: Picture) -> bool:

@@ -30,7 +30,7 @@ from ..deps import (
     reauth_succeeded,
 )
 from ..errors import detail, error
-from ..models import OPERATOR, SESSION_VIA_PASSWORD, SIGN_IN_PASSWORD
+from ..models import OPERATOR, SESSION_VIA_PASSWORD, SESSION_VIA_PROVIDER, SIGN_IN_PASSWORD
 from ..models import Account as AccountRow
 from ..security import (
     DEVICE_COOKIE,
@@ -214,7 +214,7 @@ def check_language(language: str) -> str:
     return language
 
 
-def account_view(account: AccountRow, db: Session | None = None) -> dict[str, Any]:
+def account_view(account: AccountRow, db: Session | None = None, *, provider_checked: bool = False) -> dict[str, Any]:
     store = KontenStore(db) if db is not None else None
     # The passkeys of the account: a second factor too, with recovery codes of their own (konten 1.4.0).
     held = object_session(account) if db is None else db
@@ -252,7 +252,10 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
         "language": account.language,
         "two_factor": bool(account.totp_secret_enc),
         # "On" or "Off" beside the heading of the second factor (``SECOND_FACTOR_STATE``).
-        "factor_state": nexkonten.factor.state(store, account.id) if store is not None else (
+        # ``provider_checked``: this session came through a provider the entry trusts with the factor; the same answer
+        # as the lock of ``require_account`` (``totp.setup_required``).
+        "factor_state": nexkonten.factor.state(store, account.id, provider_checked=provider_checked)
+        if store is not None else (
             nexkonten.SECOND_FACTOR_ACTIVE if account.totp_secret_enc else nexkonten.SECOND_FACTOR_NONE),
         # NEXLORE_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody.
         "second_factor_off": nexkonten.factor.switched_off(),
@@ -504,8 +507,9 @@ def me(account: Account, db: DbSession, request: Request) -> dict[str, Any]:
     from ..services.konten_store import adopt_theme
 
     adopt_theme(db, account)
+    via = session_via(db, request.cookies.get(SESSION_COOKIE))
     return {
-        **account_view(account, db),
+        **account_view(account, db, provider_checked=via == SESSION_VIA_PROVIDER),
         "shares_allowed": bool(settings_service.get(db, "shares_allowed")),
         "mail": kontenpost.configured(db),
         # Why the profile cannot send a confirmation now (empty: it can): no mail server, or no public address.
@@ -513,9 +517,7 @@ def me(account: Account, db: DbSession, request: Request) -> dict[str, Any]:
         "min_password": MIN_PASSWORD,
         # The box "Passkeys" under My account › Security: the button, or what is missing for it (konten E49).
         "passkeys_can_add": _passkeys_can_add(request, db),
-        "second_factor_setup_required": totp.setup_required(
-            db, account, session_via(db, request.cookies.get(SESSION_COOKIE))
-        ),
+        "second_factor_setup_required": totp.setup_required(db, account, via),
         # API tokens, MCP and OAuth keys and the calendar address have no session: they ask the account, so they stay
         # dead for a password account without a second factor even where this session is spared the duty (it came
         # in through a provider that checks the factor). The page says so beside them.
