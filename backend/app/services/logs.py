@@ -31,8 +31,10 @@ from ..vendor.nexlog import *
 KEY_PREFIXES = ("nxa_", "nxc_", "nxl_", "nxr_", "nxe_", "nxd_", "nxv_", "nxvr_", "nxvc_")
 #: Path segments followed by a token in nexlore, on top of the module's common ones: the link confirming an address.
 TOKEN_PATHS = ("email",)
-#: Query parameters that carry a token in nexlore, on top of the module's common ones.
-QUERY_KEYS = ("invite",)
+#: Query parameters that carry a token in nexlore, on top of the module's common ones. ``next`` is the page a direct
+#: link asked for, sent along to a provider's start: written encoded, its own tokens (an invitation's path, the
+#: ``state`` of the iPhone app's pairing) would slip past the rules above.
+QUERY_KEYS = ("invite", "next")
 
 
 def configure(log_dir: Path | None = None) -> None:

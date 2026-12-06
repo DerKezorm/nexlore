@@ -2,12 +2,13 @@
 
 The protocol, who an identity is, the provider list and the button live in the shared module ``vendor/nexoidc``
 (the same in every nex app); this router puts nexlore around it:
-sessions, the sign-in brake, the password asked again before linking, the second factor, and the error answers.
+sessions, the sign-in brake, the password asked again before linking, the second factor, the page a direct link
+asked for (``next``), and the error answers.
 
 The return leg is a browser redirect, not an API answer: the provider sends the browser back with GET, and a human
-sees whatever comes out. So every outcome of a callback ends in a redirect: to ``/`` with the session cookie, to the
-sign-in page with ``?error=<code>``, to ``/login?step=code`` when the code of nexlore's own second factor is still
-due, or to the account page after linking.
+sees whatever comes out. So every outcome of a callback ends in a redirect: to ``/`` (or the page asked for) with the
+session cookie, to the sign-in page with ``?error=<code>``, to ``/login?step=code`` when the code of nexlore's own
+second factor is still due, or to the account page after linking.
 
 Paths (all below ``/api/oidc``):
 
@@ -18,7 +19,7 @@ Paths (all below ``/api/oidc``):
 | PUT | ``/admin/providers/order`` | operator: ``{"ids": [...]}`` |
 | PUT, DELETE | ``/admin/providers/{id}`` | operator: save (``dropped`` links), remove (``count``, ``only``) |
 | GET | ``/admin/providers/{id}/impact?issuer=`` | operator: the numbers for the two confirmations |
-| GET | ``/{slug}/start[?invite=<token>]`` | anybody: off to the provider |
+| GET | ``/{slug}/start[?invite=<token>][&next=<page>]`` | anybody: off to the provider |
 | GET | ``/{slug}/callback``, ``/callback`` | anybody: the return (the second belongs to the entry ``oidc``) |
 | GET | ``/me`` | signed in: every active entry with ``linked`` |
 | POST, DELETE | ``/{slug}/link`` | signed in: link (``{"password"}`` → ``{"url"}``), unlink |
@@ -36,6 +37,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -56,6 +58,7 @@ from ..models import SESSION_VIA_PASSWORD, SESSION_VIA_PROVIDER, SIGN_IN_PASSWOR
 from ..models import Account as AccountRow
 from ..security import SESSION_COOKIE, brake, session_account
 from ..services import accounts, logs, totp
+from ..services.landing import safe_next
 from ..services.oidc_store import SqlStore
 from ..vendor.nexoidc import OidcError, ProviderInvalid, authentik, flow, providers
 from ..vendor.nexoidc import accounts as oidc_accounts
@@ -69,6 +72,10 @@ logger = logging.getLogger("nexlore.oidc")
 CODE_STEP = "/login?step=code"
 #: The notice an account gets under "New" when the operator unlinked it from a provider.
 NOTICE_UNLINKED = "operator_unlinked"
+#: The page a direct link asked for travels next to the attempt (the module's cookie knows nothing of it), at the same
+#: path and for as long; it is checked by ``safe_next`` going in and coming back. nexlore runs one instance per host,
+#: so the name carries no suffix (the module's attempt cookie has none either).
+NEXT_COOKIE = "nexlore_oidc_next"
 #: Codes that cost nothing to produce (a forged return, a braked sender): they do not count against the sender.
 FREE_REFUSALS = ("oidc_state_mismatch", "too_many_attempts", "oidc_not_configured")
 
@@ -119,13 +126,19 @@ def _base(request: Request) -> str:
     return str(request.base_url)
 
 
-def _redirect(target: flow.Redirect, request: Request) -> RedirectResponse:
-    # 303: the browser loads the target with GET whatever way it came.
-    response = RedirectResponse(target.location, status_code=303)
+def _redirect(target: flow.Redirect, request: Request, *, landing: str | None = None) -> RedirectResponse:
+    """The module's way on as a response: 303 (the browser loads the target with GET whatever way it came), the
+    attempt cookie set or deleted where the module says. ``landing``: a refused sign-in keeps the page asked for, so a
+    second try still lands there."""
+    location = target.location
+    if landing and location.startswith(current().login_page + "?"):
+        location += f"&next={quote(landing, safe='')}"
+    response = RedirectResponse(location, status_code=303)
     cookie = target.cookie
     secure = cookie.secure or secure_cookie(request)
     if cookie.max_age == 0:
         response.delete_cookie(cookie.name, path=cookie.path, secure=secure, httponly=True, samesite="lax")
+        response.delete_cookie(NEXT_COOKIE, path=cookie.path, secure=secure, httponly=True, samesite="lax")
     else:
         response.set_cookie(cookie.name, cookie.value, max_age=cookie.max_age, path=cookie.path,
                             httponly=cookie.http_only, samesite="lax", secure=secure)
@@ -225,22 +238,36 @@ async def start(
     slug: Annotated[str, Path(max_length=40)],
     request: Request,
     invite: Annotated[str | None, Query(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")] = None,
+    # No length rule here: a ``next`` too long or not one of ours is dropped by ``safe_next``, never a JSON refusal.
+    next_path: Annotated[str | None, Query(alias="next")] = None,
 ) -> RedirectResponse:
-    # Public: this is the sign-in button. Failures land on the sign-in page with a code.
+    # Public: this is the sign-in button. Failures land on the sign-in page with a code. ``next`` is the page the
+    # button was pressed for (a direct link, e.g. pairing the iPhone app); only a page of nexlore's own goes along.
+    landing = safe_next(next_path)
     with store() as s:
         try:
             if brake.wait_seconds(_brake_key(request)):
                 raise OidcError("too_many_attempts", "sender is braked")
             target = await flow.begin(s, slug, request_base=_base(request), invite=invite)
         except OidcError as exc:
-            return _redirect(flow.refused(exc, None), request)
-    return _redirect(target, request)
+            return _redirect(flow.refused(exc, None), request, landing=landing)
+    response = _redirect(target, request)
+    cookie = target.cookie
+    secure = cookie.secure or secure_cookie(request)
+    if landing:
+        response.set_cookie(NEXT_COOKIE, landing, max_age=cookie.max_age, path=cookie.path, httponly=True,
+                            samesite="lax", secure=secure)
+    else:
+        # A page an earlier, unfinished attempt asked for is not this sign-in's.
+        response.delete_cookie(NEXT_COOKIE, path=cookie.path, secure=secure, httponly=True, samesite="lax")
+    return response
 
 
 async def _returned(slug: str, request: Request) -> RedirectResponse:
     """The return from the provider. The order is the module's: the provider's own error, our cookie and state,
     the single use of the state, then the provider; nothing is written before all that passed."""
     cookie = request.cookies.get(current().cookie_name)
+    landing = safe_next(request.cookies.get(NEXT_COOKIE))
     key = _brake_key(request)
     with store() as s:
         try:
@@ -256,12 +283,12 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         except OidcError as exc:
             if exc.code not in FREE_REFUSALS:
                 brake.failed(key)
-            return _redirect(flow.refused(exc, cookie), request)
+            return _redirect(flow.refused(exc, cookie), request, landing=landing)
         brake.succeeded(key)
         row = s.db.get(AccountRow, signed.account_id)
         assert row is not None
         logs.set_actor(row.name)
-        step = _step_after_provider(s.db, row, trusted=arrival.provider.trusts_second_factor) \
+        step = _step_after_provider(s.db, row, landing, trusted=arrival.provider.trusts_second_factor) \
             if signed.second_factor_due else ""
         if step:
             # The provider is not trusted with the second factor and the account has one here (an authenticator or a
@@ -273,7 +300,7 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
                                 secure=secure_cookie(request), path="/api/auth")
             logger.info("Provider accepted, second factor waiting name=%s", row.name)
             return response
-        response = _redirect(flow.arrived(arrival), request)
+        response = _redirect(flow.arrived(arrival, landing), request)
         # The module logged the sign-in with its provider already; ``sign_in`` adds nexlore's own line.
         # A provider the entry trusts with the second factor ends the duty to enrol one of the own (rule of 10.10.2026).
         via = SESSION_VIA_PROVIDER if arrival.provider.trusts_second_factor else SESSION_VIA_PASSWORD
@@ -281,10 +308,11 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         return response
 
 
-def _step_after_provider(db: Any, row: AccountRow, *, trusted: bool) -> str:
+def _step_after_provider(db: Any, row: AccountRow, landing: str | None, *, trusted: bool) -> str:
     """konten 1.4.0, the same as after the password: where ``common.next_step`` sends the account after a provider,
     as the address of the sign-in page's second step (``passkey=1``: the account has passkeys; ``code=0``: a passkey
-    alone and no recovery code left), or "" where it goes straight on (the required page, if it owes a factor)."""
+    alone and no recovery code left; ``next``: the page a direct link asked for, where the step lands once done), or ""
+    where it goes straight on (the required page, if it owes a factor)."""
     from ..services.konten_store import KontenStore
     from ..vendor import nexkonten
 
@@ -300,7 +328,7 @@ def _step_after_provider(db: Any, row: AccountRow, *, trusted: bool) -> str:
         where += "&passkey=1"
     if step == nexkonten.NEXT_PASSKEY and not totp.load_recovery(row.totp_recovery):
         where += "&code=0"
-    return where
+    return where + (f"&next={quote(landing, safe='')}" if landing else "")
 
 
 @router.get("/callback", summary="The return from the provider of the entry oidc (the address before the list)")

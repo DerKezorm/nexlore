@@ -56,6 +56,23 @@ describe('the provider buttons', () => {
     expect(assign).toHaveBeenCalledWith('/api/oidc/authentik/start?invite=key-1')
   })
 
+  it('take the page a direct link asked for along, but not the first page and not past an invitation', () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    const next = '/app-connect?state=s-1&device=d 2'
+    let shown = show(<ProviderButtons providers={PROVIDERS} next={next} />)
+    act(() => shown.querySelectorAll('button')[1].click())
+    expect(assign).toHaveBeenLastCalledWith(`/api/oidc/entra%20id/start?next=${encodeURIComponent(next)}`)
+    act(() => root?.unmount())
+    shown = show(<ProviderButtons providers={PROVIDERS} next="/" />)
+    act(() => shown.querySelector('button')!.click())
+    expect(assign).toHaveBeenLastCalledWith('/api/oidc/authentik/start')
+    act(() => root?.unmount())
+    shown = show(<ProviderButtons providers={PROVIDERS} invite="key-1" next={next} />)
+    act(() => shown.querySelector('button')!.click())
+    expect(assign).toHaveBeenLastCalledWith('/api/oidc/authentik/start?invite=key-1')
+  })
+
   it('show nothing without a provider', () => {
     expect(show(<ProviderButtons providers={[]} />).textContent).toBe('')
   })

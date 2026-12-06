@@ -11,10 +11,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'de' } }) }))
 vi.mock('../state/auth', () => ({ useAuth: () => ({ status: 'signedOut', me: null, refresh: async () => null }) }))
 vi.mock('../lib/passkeys', () => ({ passkeysSupported: () => true, signInWithPasskey: vi.fn() }))
+const seen = vi.hoisted(() => ({ providers: [] as { slug: string; label: string }[], codes: [] as string[] }))
 vi.mock('../api/client', async (actual) => {
   const real = await actual<typeof import('../api/client')>()
-  return { ...real, authApi: { ...real.authApi, methods: async () => ({ password: true, providers: [] }) } }
+  return {
+    ...real,
+    authApi: { ...real.authApi, methods: async () => ({ password: true, providers: seen.providers }) },
+    totpApi: { ...real.totpApi, code: async (code: string) => void seen.codes.push(code) },
+  }
 })
+
+import { Route, Routes } from 'react-router-dom'
 
 import { LoginPage } from './AuthPages'
 
@@ -32,6 +39,9 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  seen.providers = []
+  seen.codes = []
+  vi.unstubAllGlobals()
 })
 
 async function open(address: string) {
@@ -58,5 +68,47 @@ describe('the second step after a provider', () => {
 
   it('asks the passkey alone where it is the only second step and no code is left', async () => {
     expect(await open('/login?step=code&passkey=1&code=0')).toEqual({ passkey: true, code: false })
+  })
+})
+
+/** A direct link opened without a session (the iPhone app paired in the browser) survives the provider. */
+describe('the page a direct link asked for', () => {
+  const pairing = '/app-connect?state=s-1&device=d-2'
+
+  it('goes to the provider along with its button', async () => {
+    seen.providers = [{ slug: 'sso', label: 'SSO' }]
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    await open(`/login?next=${encodeURIComponent(pairing)}`)
+    const button = [...host.querySelectorAll('button')].find((one) => one.textContent?.includes('oidc.login.button'))!
+    act(() => button.click())
+    expect(assign).toHaveBeenCalledWith(`/api/oidc/sso/start?next=${encodeURIComponent(pairing)}`)
+  })
+
+  it('is where the code step after a provider lands', async () => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={[`/login?step=code&next=${encodeURIComponent(pairing)}`]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/app-connect" element={<p>pairing page</p>} />
+            <Route path="/" element={<p>first page</p>} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => undefined)
+    const field = host.querySelector('input') as HTMLInputElement
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      set.call(field, '123456')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await act(async () => undefined)
+    expect(seen.codes).toEqual(['123456'])
+    expect(host.textContent).toContain('pairing page')
   })
 })

@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import time
 from typing import Any
+from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +33,17 @@ from app.services import accounts, backups, logs, oidc_store, settings_service, 
 
 from .conftest import PASSWORD, make_account, sign_in
 from .nexkonten.webauthn_device import Device
-from .oidc_helpers import UI, FakeProvider, add_provider, error_in, fresh_browser, link, location, sign_in_via_oidc
+from .oidc_helpers import (
+    UI,
+    FakeProvider,
+    add_provider,
+    come_back,
+    error_in,
+    fresh_browser,
+    link,
+    location,
+    sign_in_via_oidc,
+)
 
 AUTHENTIK_ISSUER = "https://sso.example.com/application/o/nexlore/"
 
@@ -332,7 +343,8 @@ def test_no_secret_and_no_invitation_leaves_a_trace_in_the_log(
     for secret in (provider.client_secret, params["state"], params["code"], session):
         assert secret not in caplog.text
     for line in ("GET /api/oidc/sso/start?invite=AbCdEfGhIjKlMnOp12 -> 303",
-                 "GET /api/oidc/sso/callback?code=abc123def&state=zzz999 -> 303"):
+                 "GET /api/oidc/sso/callback?code=abc123def&state=zzz999 -> 303",
+                 "GET /api/oidc/sso/start?next=%2Fapp-connect%3Fstate%3Dzzz999%26x%3DAbCdEfGhIjKlMnOp12 -> 303"):
         for kept_out in ("AbCdEfGhIjKlMnOp12", "abc123def", "zzz999"):
             assert kept_out not in logs.redact(line)
 
@@ -857,3 +869,121 @@ def test_an_account_through_trusted_providers_only_keeps_its_devices_and_keys(
         assert row is not None
         me = _https(start_session(db, row, "127.0.0.1", "tests")).get("/api/auth/me").json()
     assert me["factor_state"] == "required" and me["second_factor_setup_required"] is True
+
+
+# --- The page a direct link asked for (``next``) --------------------------------------------------------------------
+
+#: The iPhone app paired in the browser: the page a direct link opened without a session most often asks for.
+PAIRING = "/app-connect?code=AbC-12&name=iPhone%20of%20Anna"
+
+
+@pytest.mark.parametrize("page", [PAIRING, "/note/Home/Shopping.md", "/settings/account?x=1"])
+def test_safe_next_takes_a_page_of_nexlore_with_its_query(page: str) -> None:
+    from app.services.landing import safe_next
+
+    assert safe_next(page) == page
+
+
+@pytest.mark.parametrize("page", [
+    None, 42, "", "/", "note/x", "https://evil.example/x", "//evil.example/x", "/\\evil.example", "/%2fevil.example",
+    "/%252f%252fevil.example", "/%5cevil.example", "/api/auth/logout", "/API/accounts", "/%61pi/accounts",
+    "/./api/x", "/note/../api/x", "/api", "/with space", "/x\nSet-Cookie: a=b", "/" + "a" * 600])
+def test_safe_next_drops_every_page_that_is_not_one_of_nexlore(page: object) -> None:
+    from app.services.landing import safe_next
+
+    assert safe_next(page) is None
+
+
+def test_a_direct_link_survives_the_way_through_the_provider(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider, auto_create=True)
+    browser = fresh_browser()
+    target = location(browser.get("/api/oidc/sso/start", params={"next": PAIRING}))
+    assert (browser.cookies.get("nexlore_oidc_next") or "").strip('"') == PAIRING
+    provider.person = {"sub": "anna-1", "preferred_username": "anna"}
+    back = come_back(browser, provider, target)
+    assert location(back) == PAIRING and browser.get("/api/auth/me").json()["name"] == "anna"
+    # Used once: the page goes with the attempt.
+    assert browser.cookies.get("nexlore_oidc_next") is None
+
+
+@pytest.mark.parametrize("page", ["//evil.example/x", "https://evil.example/", "/api/auth/logout", "/%2Fevil.example"])
+def test_a_page_that_is_not_one_of_nexlore_never_goes_along(
+    client: TestClient, operator: Account, provider: FakeProvider, page: str
+) -> None:
+    add_provider(client, provider, auto_create=True)
+    browser = fresh_browser()
+    target = location(browser.get("/api/oidc/sso/start", params={"next": page}))
+    assert browser.cookies.get("nexlore_oidc_next") is None
+    provider.person = {"sub": "anna-1", "preferred_username": "anna"}
+    assert location(come_back(browser, provider, target)) == "/"
+
+
+def test_a_page_planted_in_the_cookie_is_checked_again_on_the_way_back(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider, auto_create=True)
+    browser = fresh_browser()
+    target = location(browser.get("/api/oidc/sso/start"))
+    browser.cookies.set("nexlore_oidc_next", "//evil.example/x", path="/api/oidc")
+    provider.person = {"sub": "anna-1", "preferred_username": "anna"}
+    assert location(come_back(browser, provider, target)) == "/"
+
+
+def test_a_start_without_a_page_forgets_the_page_of_an_earlier_start(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider, auto_create=True)
+    browser = fresh_browser()
+    location(browser.get("/api/oidc/sso/start", params={"next": "/note/Old.md"}))
+    target = location(browser.get("/api/oidc/sso/start"))
+    assert browser.cookies.get("nexlore_oidc_next") is None
+    provider.person = {"sub": "anna-1", "preferred_username": "anna"}
+    assert location(come_back(browser, provider, target)) == "/"
+
+
+def test_a_direct_link_survives_the_code_step_after_an_untrusted_provider(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider, trusts_second_factor=False)
+    seed = totp.generate_seed()
+    with SessionLocal() as db:
+        db.add(Account(name="anna", role="member", password_hash=hash_password(PASSWORD),
+                       totp_secret_enc=totp.seal_seed(seed)))
+        db.commit()
+    member = fresh_browser()
+    member.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
+    member.post("/api/auth/login/totp", json={"code": totp.code_at(seed, time.time())})
+    link(member, provider, PASSWORD, sub="anna-1")
+    browser = fresh_browser()
+    target = location(browser.get("/api/oidc/sso/start", params={"next": PAIRING}))
+    back = come_back(browser, provider, target)
+    assert location(back) == "/login?step=code&next=" + quote(PAIRING, safe="")
+    assert browser.get("/api/auth/me").status_code == 401 and browser.cookies.get("nexlore_oidc_next") is None
+
+
+def test_a_refused_sign_in_keeps_the_page_for_the_next_try(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider, auto_create=False)
+    browser = fresh_browser()
+    target = location(browser.get("/api/oidc/sso/start", params={"next": PAIRING}))
+    provider.person = {"sub": "stranger-1", "preferred_username": "stranger"}
+    back = come_back(browser, provider, target)
+    query = parse_qs(urlsplit(location(back)).query)
+    assert query["error"] and query["next"] == [PAIRING]
+    assert browser.cookies.get("nexlore_oidc_next") is None
+    # Refused before the provider (no such entry): the page stays as well.
+    early = parse_qs(urlsplit(location(fresh_browser().get("/api/oidc/nope/start", params={"next": PAIRING}))).query)
+    assert early["error"] and early["next"] == [PAIRING]
+
+
+def test_linking_keeps_its_own_page_whatever_a_sign_in_asked_for(
+    client: TestClient, operator: Account, provider: FakeProvider
+) -> None:
+    add_provider(client, provider)
+    member = fresh_browser()
+    sign_in(member, make_account("anna"))
+    location(member.get("/api/oidc/sso/start", params={"next": PAIRING}))
+    assert location(link(member, provider, PASSWORD, sub="anna-1")) == "/account?linked=sso"

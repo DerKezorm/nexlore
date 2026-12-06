@@ -387,7 +387,7 @@ export function LoginPage() {
         </div>
       )}
       {passkeyShown && <AccountButton name="account.passkeySignIn" wide disabled={busy} onClick={() => void withPasskey()} />}
-      <ProviderButtons providers={providers} withOr={passwordShown} />
+      <ProviderButtons providers={providers} next={next} withOr={passwordShown} />
       {!passwordShown && (
         <div className="text-center">
           <TextLink onClick={() => setOperatorWay(true)}>{t('oidc.login.operator')}</TextLink>
