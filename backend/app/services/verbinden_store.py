@@ -1,10 +1,11 @@
 """nexlore's side of the shared module verbinden (``vendor/nexverbinden`` 0.1.8, plan "Entwurf Apps verbinden"): its
 ``AppConfig`` and the ``Store`` over the tables of ``models_verbinden``.
 
-nexlore is only the host in the catalog (Runde 2, Teil B): nexnotes puts a note into a space of nexlore
+nexlore is the host of nexnotes in the catalog (Runde 2, Teil B): nexnotes puts a note into a space of nexlore
 (``notes.add``). What a connection opens here is ``/api/v1`` with the right to make a note, and to see the spaces it may
 make one in, only in the spaces given (``routers/v1.caller``); the areas of a connection are nexlore's spaces the
-account may write in. nexlore asks no partner itself.
+account may write in. Since verbinden 0.5.0 (V67) nexlore reads designs at nexdesign (``designs.read``, "Einfügen ›
+Design", ``services/designs.py``); nexdesign uses nothing here.
 
 ⚠️ **Old connections notice nothing.** nexlore had none with another nex app; its API tokens (``nxa_``) stay as they
 are and keep working at ``/api/v1``. A token of nexlore that a partner had typed in ends itself after the partner
@@ -38,9 +39,10 @@ from .accounts import is_locked
 logger = logging.getLogger("nexlore.connect")
 
 #: nexlore's tokens for its partners: never the start of one of its keys (``nxa_``, ``nxl_``, ``nxr_``, ``nxc_``,
-#: ``nxe_``, ``nxd_``). Partner in use (V20): nexnotes, which puts notes into nexlore (it grants ``notes.add``).
+#: ``nxe_``, ``nxd_``). Partners in use: nexnotes, which puts notes into nexlore (V20, nexlore grants ``notes.add``),
+#: and nexdesign, whose designs go into pages as pictures (V67, nexlore uses ``designs.read``).
 CONFIG = nexverbinden.AppConfig(app_name="nexlore", version=__version__, access_prefix="nxv_",
-                                refresh_prefix="nxvr_", code_prefix="nxvc_", in_use=("nexnotes",))
+                                refresh_prefix="nxvr_", code_prefix="nxvc_", in_use=("nexnotes", "nexdesign"))
 #: The module's settings under nexlore's names (``connect.connections``, ``connect.addresses``).
 SETTING_PREFIX = "connect."
 #: How the sealing of the module's secrets is told apart from nexlore's other sealed texts.

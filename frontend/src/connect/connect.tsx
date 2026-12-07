@@ -1,9 +1,10 @@
 /**
- * nexlore's side of the shared module verbinden (`vendor/nexverbinden` 0.2.0) in the page: its client for the module's
+ * nexlore's side of the shared module verbinden (`vendor/nexverbinden` 0.5.0) in the page: its client for the module's
  * routes (`/api/connect`, with the tab in every request), the cards of the partner apps under Mein Konto ›
  * Verbindungen, the operator's card "Andere nex-Apps" under Server › Verbindungen, and the pages of the consent
- * (`/connect/app`) and the return (`/connect/return`). nexlore is only the host: nexnotes puts notes into its spaces
- * (`notes.add`), so the one card is nexnotes' (V20). The partners' marks are the module's (V21). Since 0.1.8 the
+ * (`/connect/app`) and the return (`/connect/return`). Two cards: nexnotes puts notes into nexlore's spaces
+ * (`notes.add`, V20), and nexlore reads designs at nexdesign (`designs.read`, V67, "Einfügen › Design"). The
+ * partners' marks are the module's (V21). Since 0.1.8 the
  * module's pages bring their own frame (`PAGE_FRAME`, B5): nexlore puts nothing around them.
  */
 import { useTranslation } from 'react-i18next'

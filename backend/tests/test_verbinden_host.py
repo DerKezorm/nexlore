@@ -173,14 +173,16 @@ def test_a_locked_account_or_one_owing_its_second_factor_rests(kim: tuple[Accoun
     assert program().get("/api/v1/spaces", headers=auth).status_code == 200
 
 
-def test_only_nexnotes_has_a_card(kim: tuple[Account, dict[str, int]]) -> None:
-    """V20: nexlore grants notes.add to nexnotes and uses no other app: one card, and no start for another partner."""
+def test_only_nexnotes_and_nexdesign_have_a_card(kim: tuple[Account, dict[str, int]]) -> None:
+    """V20: nexlore grants notes.add to nexnotes; since verbinden 0.5.0 (V67) it reads designs at nexdesign
+    ("Einfügen › Design"). Two cards, and no start for another partner."""
     owner, _spaces = kim
     browser = TestClient(app, base_url="http://testserver", headers=TAB)
     sign_in(browser, owner)
-    cards = browser.get("/api/connect/partners").json()
-    assert [card["partner"] for card in cards] == ["nexnotes"]
-    assert cards[0]["grants"] == ["notes.add"] and cards[0]["uses"] == []
+    cards = {card["partner"]: card for card in browser.get("/api/connect/partners").json()}
+    assert sorted(cards) == ["nexdesign", "nexnotes"]
+    assert cards["nexnotes"]["grants"] == ["notes.add"] and cards["nexnotes"]["uses"] == []
+    assert cards["nexdesign"]["uses"] == ["designs.read"] and cards["nexdesign"]["grants"] == []
     for other in ("nextasks", "nextime", "nexmail"):
         # Since verbinden 0.1.8 (V42) the start takes no address: the operator's or a connection's.
         started = browser.post(f"/api/connect/partners/{other}/start", json={})
