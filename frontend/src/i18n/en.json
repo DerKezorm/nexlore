@@ -975,7 +975,13 @@
       "bad_ink": "The drawing holds data nexlore cannot read.",
       "newer_ink": "The drawing was made by a newer nexlore.",
       "not_utf8": "The file is not UTF-8.",
-      "not_a_drawing": "This file is no drawing."
+      "not_a_drawing": "This file is no drawing.",
+      "nexdesign_not_connected": "nexdesign is not connected to your account.",
+      "nexdesign_unreachable": "nexdesign cannot be reached right now; the picture stays as it was last.",
+      "design_gone": "This design no longer exists in nexdesign, or nexlore may no longer read it. The picture stays as it was last.",
+      "nexdesign_refused": "nexdesign refused the request. Have a look under My account › Connections.",
+      "design_elsewhere": "This design lies in another nexdesign than the one your account is connected to.",
+      "slow_down": "Too many requests. Wait a moment and try again."
     },
     "waitMinutes_one": "Too many attempts. Try again in a minute.",
     "waitMinutes_other": "Too many attempts. Try again in {{count}} minutes."
@@ -2635,5 +2641,27 @@
     "files_other": "{{count}} files",
     "would": "A restore would add {{add}} files, change {{change}} and remove {{remove}}.",
     "trash": "Trash"
+  },
+  "designs": {
+    "insert": "Design",
+    "taken": "Picture from {{when}}",
+    "refresh": "Refresh",
+    "open": "Open in nexdesign",
+    "remove": "Remove design",
+    "notConnected": "nexdesign is not connected to your account.",
+    "loading": "Fetching the picture from nexdesign …",
+    "dialog": {
+      "title": "Insert design",
+      "search": "Search in nexdesign",
+      "placeholder": "Name of the design or words on it",
+      "hint": "Several pages: the first page comes. The picture stays until you refresh it.",
+      "noneTitle": "No designs yet",
+      "noneText": "Design something in nexdesign first.",
+      "noHits": "No design matches.",
+      "more": "There are more designs. Type more to narrow them down.",
+      "notConnected": "nexlore is not connected to your nexdesign yet. Connect it under My account › Connections; then you can insert designs with their picture into pages.",
+      "toConnections": "To the connections",
+      "insert": "Insert"
+    }
   }
 }

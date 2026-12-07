@@ -975,7 +975,13 @@
       "bad_ink": "Die Zeichnung enthält Daten, die nexlore nicht lesen kann.",
       "newer_ink": "Die Zeichnung stammt aus einem neueren nexlore.",
       "not_utf8": "Die Datei ist nicht in UTF-8.",
-      "not_a_drawing": "Diese Datei ist keine Zeichnung."
+      "not_a_drawing": "Diese Datei ist keine Zeichnung.",
+      "nexdesign_not_connected": "nexdesign ist nicht mit deinem Konto verbunden.",
+      "nexdesign_unreachable": "nexdesign ist gerade nicht erreichbar; das Bild bleibt der letzte Stand.",
+      "design_gone": "Dieses Design gibt es in nexdesign nicht mehr, oder nexlore darf es nicht mehr lesen. Das Bild bleibt der letzte Stand.",
+      "nexdesign_refused": "nexdesign hat die Anfrage abgelehnt. Sieh unter Mein Konto › Verbindungen nach.",
+      "design_elsewhere": "Dieses Design liegt in einem anderen nexdesign als dem, mit dem dein Konto verbunden ist.",
+      "slow_down": "Zu viele Anfragen. Kurz warten und noch einmal."
     },
     "waitMinutes_one": "Zu viele Versuche. Noch einmal in einer Minute.",
     "waitMinutes_other": "Zu viele Versuche. Noch einmal in {{count}} Minuten."
@@ -2635,5 +2641,27 @@
     "files_other": "{{count}} Dateien",
     "would": "Eine Wiederherstellung würde {{add}} Dateien hinzufügen, {{change}} ändern und {{remove}} entfernen.",
     "trash": "Papierkorb"
+  },
+  "designs": {
+    "insert": "Design",
+    "taken": "Bild vom {{when}}",
+    "refresh": "Auffrischen",
+    "open": "In nexdesign öffnen",
+    "remove": "Design entfernen",
+    "notConnected": "nexdesign ist nicht mit deinem Konto verbunden.",
+    "loading": "Bild wird aus nexdesign geholt …",
+    "dialog": {
+      "title": "Design einfügen",
+      "search": "In nexdesign suchen",
+      "placeholder": "Name des Designs oder Wörter darauf",
+      "hint": "Mehrseitig: es kommt die erste Seite. Das Bild bleibt, bis du es auffrischst.",
+      "noneTitle": "Noch keine Designs",
+      "noneText": "Gestalte zuerst etwas in nexdesign.",
+      "noHits": "Kein Design passt dazu.",
+      "more": "Es gibt weitere Designs. Gib mehr ein, um sie einzugrenzen.",
+      "notConnected": "nexlore ist noch nicht mit deinem nexdesign verbunden. Verbinde es unter Mein Konto › Verbindungen; danach kannst du Designs mit ihrem Bild in Seiten einfügen.",
+      "toConnections": "Zu den Verbindungen",
+      "insert": "Einfügen"
+    }
   }
 }

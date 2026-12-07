@@ -21,6 +21,7 @@ export function editorLabels(t: (key: string) => string): EditorLabels {
       table: s('table'), math: s('math'), groupText: s('groupText'), groupList: s('groupList'),
       groupAdvanced: s('groupAdvanced'), groupObsidian: s('groupObsidian'), callout: s('callout'),
       wikiLink: s('wikiLink'), embed: s('embed'), attachment: s('attachment'), immich: s('immich'), image: s('image'), drawing: s('drawing'),
+      design: t('designs.insert'),
     },
   }
 }

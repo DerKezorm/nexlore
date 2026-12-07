@@ -21,6 +21,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } 
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view'
 
 import i18n from '../i18n'
+import { designLine, type DesignLine } from '../designs/line'
 
 /**
  * What an embedded file shows in place of its link. For a PDF `url` is its path in the vault: the editor's page fills
@@ -81,6 +82,20 @@ function mediaElement(shown: EmbedShown, width: string, target: string): HTMLEle
 
 export const liveKey = new PluginKey<DecorationSet>('nxLive')
 
+/**
+ * The holder of a design from nexdesign (`designs/line.ts`): its block comes from the page (`designs/DesignEmbeds.tsx`),
+ * the editor never looks inside. `picture`: the address of the embedded picture, empty while it is not known.
+ */
+function designHolder(design: DesignLine, picture: string): HTMLElement {
+  const element = document.createElement('span')
+  element.className = 'nx-embed-design'
+  element.setAttribute('data-href', design.href)
+  element.setAttribute('data-name', design.name)
+  element.setAttribute('data-picture', picture)
+  element.setAttribute('contenteditable', 'false')
+  return element
+}
+
 const LEAF = '\ufffc'
 const WIKI = /(!?)\[\[([^[\]\n]+?)\]\]/g
 const COMMENT = /%%[\s\S]*?%%/g
@@ -139,8 +154,20 @@ function decorateBlock(state: EditorState, block: ProseNode, start: number, help
     if (node.type.name === 'code_block' || node.type.spec.code) return false
     if (node.type.name === 'blockquote') callout(node, pos)
     if (!node.isTextblock) return true
-    const text = node.textBetween(0, node.content.size, undefined, LEAF)
     const begin = pos + 1
+    // A design from nexdesign shows as its block; with the caret in its paragraph, its text comes back to edit.
+    const design = designLine(node)
+    if (design && !editing(begin, begin + node.content.size)) {
+      const to = begin + node.content.size
+      hide(begin, to)
+      const media = helpers.embed?.(design.target)
+      const picture = media && media.kind === 'image' ? media.url : ''
+      decorations.push(
+        Decoration.widget(to, () => designHolder(design, picture), { side: -1, key: `design:${design.href}:${design.target}:${picture}:${design.name}`, stopEvent: () => true, ignoreSelection: true }),
+      )
+      return false
+    }
+    const text = node.textBetween(0, node.content.size, undefined, LEAF)
     const inCode = (from: number, to: number) => !!code && state.doc.rangeHasMark(from, to, code)
     const taken: [number, number][] = []
     const free = (from: number, to: number) => !taken.some(([a, b]) => from < b && to > a)

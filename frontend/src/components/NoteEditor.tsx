@@ -56,6 +56,9 @@ import { FindBar } from './FindBar'
 import { Properties } from './Properties'
 import { PdfWidgets } from '../editor/pdfWidgets'
 import { InkWidgets } from './InkEmbeds'
+import { DesignDialog } from '../designs/DesignDialog'
+import { DesignWidgets } from '../designs/DesignEmbeds'
+import { insertDesign, type PlacedDesign } from '../designs/line'
 
 export type EditorMode = 'visual' | 'source'
 
@@ -218,6 +221,20 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
       return null
     }
   }
+  // "Einfügen › Design" (module verbinden 0.5.0): the dialog, and where a design's new picture lies before the editor asks.
+  const [designing, setDesigning] = useState(false)
+  const knowDesignPicture = (made: PlacedDesign) => {
+    const key = made.embed.replace(/^!\[\[|\]\]$/g, '').split('#')[0].split('|')[0].trim()
+    fileTargets.current.set(key, made.path)
+  }
+  const placeDesign = (made: PlacedDesign) => {
+    const now = engine.current
+    if (!now || now.view.isDestroyed) return
+    knowDesignPicture(made)
+    insertDesign(now.view, made)
+    now.view.focus()
+    now.refresh()
+  }
   const linksRef = useRef(links)
   linksRef.current = links
   useEffect(() => {
@@ -326,6 +343,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
     const started = body.current
     createEditor({
       drawing: readOnly ? undefined : () => makeDrawing(),
+      design: readOnly ? undefined : () => setDesigning(true),
       root,
       original: started,
       readOnly,
@@ -681,6 +699,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
           { label: s('attachment'), symbol: 'clip', onSelect: run('attachment') },
           ...(immich.connected ? [{ label: s('immich'), symbol: 'images' as const, onSelect: run('immich') }] : []),
           { label: s('drawing'), symbol: 'draw', onSelect: run('drawing') },
+          { label: t('designs.insert'), symbol: 'palette', onSelect: () => setDesigning(true) },
         ],
       },
       'separator',
@@ -762,6 +781,7 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
       entry('attachment', s('attachment'), 'clip'),
       ...(immich.connected ? [entry('immich', s('immich'), 'images')] : []),
       entry('drawing', s('drawing'), 'draw'),
+      { id: 'editor.design', label: t('designs.dialog.title'), group, symbol: 'palette', run: () => setDesigning(true) },
       entry('undo', t('toolbar.undo'), 'undo'),
       entry('redo', t('toolbar.redo'), 'redo'),
     ]
@@ -893,6 +913,10 @@ export const NoteEditor = forwardRef<EditorHandle, Props>(function NoteEditor(
       {immich.element}
       {mode !== 'source' && <PdfWidgets host={host} />}
       {mode !== 'source' && <InkWidgets host={host} />}
+      {mode !== 'source' && (
+        <DesignWidgets host={host} note={readOnly ? undefined : path} view={readOnly ? undefined : () => engine.current?.view ?? null} onPlaced={knowDesignPicture} />
+      )}
+      {designing && <DesignDialog note={path} onPlaced={placeDesign} onClose={() => setDesigning(false)} />}
       {viewing && (
         <ImageViewer pictures={viewing.pictures} start={viewing.start} archive={baseName(path).replace(/\.md$/i, '')} onClose={() => setViewing(null)} />
       )}

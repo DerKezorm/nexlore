@@ -119,6 +119,8 @@ export type EditorLabels = {
     immich: string
     image: string
     drawing: string
+    /** "Design" from nexdesign (module verbinden 0.5.0, `designs/`). */
+    design: string
   }
 }
 
@@ -169,6 +171,8 @@ export type EditorOptions = {
    * why). Without it neither "/" nor the toolbar offers one.
    */
   drawing?: () => Promise<string | null>
+  /** "Einfügen › Design": opens the page's dialog for a design from nexdesign; without it "/" offers none. */
+  design?: () => void
   onFileRefused?: () => void
   /** The note's folds (`editor/folds.ts`); without it nothing folds. */
   folds?: FoldStore
@@ -588,6 +592,17 @@ export async function createEditor(options: EditorOptions): Promise<NoteEditor> 
               onRun: (ctx: Ctx) => {
                 replaceBlock(ctx, () => ({ text: '', caret: 0 }))
                 fromImmich(ctx.get(editorViewCtx))
+              },
+            })
+          }
+          // "Design" from nexdesign: the page's dialog; it says itself when nexdesign is not connected.
+          if (options.design) {
+            obsidianGroup.addItem('design', {
+              label: labels.slash.design,
+              icon: icon('▣'),
+              onRun: (ctx: Ctx) => {
+                replaceBlock(ctx, () => ({ text: '', caret: 0 }))
+                if (!reading) options.design?.()
               },
             })
           }
