@@ -310,6 +310,9 @@ app.include_router(sharing_router.app_router())
 immich_store.configure()
 app.include_router(immich_router.browser_router())
 app.include_router(immich_router.app_router())
+# "Einfügen › Design" for the iPhone app (1.24.1): ``/api/app/1/designs`` with the device's key, out of the
+# description like the module routes above (``hello.features`` ``designs``).
+app.include_router(designs_router.app_router())
 # The shared module verbinden (0.1.3): ``/.well-known/nex-app`` and ``/api/connect/…`` (nexlore hosts nexnotes).
 app.include_router(verbinden_router.router)
 # The shared AI module (ki 0.1.1): Server › KI-Anbieter (``/api/server/ai``) and Mein Konto › KI (``/api/me/ai``).

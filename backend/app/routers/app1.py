@@ -86,9 +86,11 @@ router = APIRouter(prefix="/api/app/1", tags=["app"])
 #: ``atlas`` (1.19.0): ``GET atlas?space=&cloud=tags|topics``; ``shares`` (1.20.0): the dialog "Share" of a space under
 #: ``sharing/…``, the shared module teilen (``routers/sharing.py``); ``immich``: "Aus Immich" under ``immich/…``, the
 #: shared module immich (``routers/immich.py``; connecting only in the browser); ``lucide_symbols`` (1.22.0): the
-#: symbols of spaces and folders as lucide names for an app that sends ``X-Nex-Symbols: lucide`` (``services/symbols``).
+#: symbols of spaces and folders as lucide names for an app that sends ``X-Nex-Symbols: lucide`` (``services/symbols``);
+#: ``designs`` (1.24.1): "Einfügen › Design" under ``designs/…`` (``routers/designs.py``; connecting only in the
+#: browser).
 FEATURES = ["changes", "batch", "files", "wait", "base", "devices", "avatars", "folder_looks", "atlas", "shares",
-            "immich", symbols.FEATURE]
+            "immich", symbols.FEATURE, "designs"]
 #: How long ``/wait`` holds a request open.
 WAIT_SECONDS = 25.0
 #: How often ``/wait`` looks whether something was committed meanwhile; the database itself it asks every few seconds.

@@ -216,3 +216,92 @@ def test_only_who_may_write_the_page_puts_a_design_in(client: TestClient, home: 
     assert answer.status_code == 404
     assert [request for request in linked.requests if request.url.path.endswith("/picture")] == []
     assert not (home / "Attachments").exists()
+
+
+# --- The iPhone app: ``/api/app/1/designs`` with the device's key (1.24.1) ------------------------------------------
+
+
+def _device_of(who: TestClient) -> TestClient:
+    """A phone paired to ``who``'s account, speaking with its key only (no cookie)."""
+    from app.main import app
+
+    paired = who.post("/api/app-pairing", json={"address": "https://lore.example.com"})
+    assert paired.status_code == 201, paired.text
+    secret = re.search(r"secret=([^&]+)", paired.json()["link"])
+    assert secret is not None
+    phone = TestClient(app, base_url="http://testserver")
+    key = phone.post(f"/api/app/1/pairing/{paired.json()['id']}/key", json={"device": "Phone"},
+                     headers={"X-Pairing-Secret": secret.group(1)})
+    assert key.status_code == 200, key.text
+    return TestClient(app, base_url="http://testserver", headers={"Authorization": f"Bearer {key.json()['key']}"})
+
+
+def test_the_app_is_told_designs_and_hears_not_connected_without_nexdesign(client: TestClient, home: Path,
+                                                                            nexdesign: FakeNexdesign):
+    phone = _device_of(client)
+    assert "designs" in phone.get("/api/app/1/hello").json()["features"]
+    assert "designs" in phone.get("/api/app/1/me").json()["features"]
+    assert phone.get("/api/app/1/designs/status").json() == {"connected": False}
+    for answer in (phone.get("/api/app/1/designs", params={"q": "party"}),
+                   phone.get(f"/api/app/1/designs/{POSTER}/picture"),
+                   phone.post("/api/app/1/designs", json={"note": "Haus/Fest.md", "design": POSTER})):
+        assert (answer.status_code, answer.json()["detail"]["code"]) == (409, "nexdesign_not_connected")
+    assert nexdesign.requests == []
+    # Without a key nothing opens; a browser's cookie opens nothing here either.
+    from app.main import app
+
+    stranger = TestClient(app, base_url="http://testserver")
+    assert stranger.get("/api/app/1/designs/status").status_code == 401
+    assert client.get("/api/app/1/designs/status").status_code == 401
+
+
+def test_the_app_finds_sees_puts_in_and_refreshes_a_design_as_the_device(client: TestClient, home: Path,
+                                                                         linked: FakeNexdesign):
+    phone = _device_of(client)
+    assert phone.get("/api/app/1/designs/status").json() == {"connected": True}
+    found = phone.get("/api/app/1/designs", params={"q": "party"}).json()
+    assert found == {"designs": [{"id": POSTER, "name": "Summer <b>party</b>",
+                                  "updated": "2026-12-07T10:00:00+00:00"}], "more": False}
+    small = phone.get(f"/api/app/1/designs/{POSTER}/picture")
+    assert small.status_code == 200 and small.headers["content-type"] == "image/jpeg"
+    assert small.content == linked.picture
+    made = phone.post("/api/app/1/designs", json={"note": "Haus/Fest.md", "design": POSTER})
+    assert made.status_code == 200, made.text
+    placed = made.json()
+    assert placed["embed"] == "![[Summer b party b.jpg]]" and placed["path"] == "Haus/Attachments/Summer b party b.jpg"
+    assert HREF.match(placed["href"]), placed["href"]
+    # The picture comes at once from the app's own way for files.
+    picture = phone.get(f"/api/app/1/files/{placed['file']}")
+    assert picture.status_code == 200 and picture.content[:3] == b"\xff\xd8\xff"
+    # The version of the picture names the app as its source; the page is the app's to write.
+    assert (home / "Fest.md").read_bytes() == b"# Fest\n"
+    linked.picture = _jpeg((20, 90, 200))
+    again = phone.post("/api/app/1/designs", json={"note": "Haus/Fest.md", "design": POSTER, "href": placed["href"]})
+    assert again.status_code == 200, again.text
+    assert again.json()["path"] == "Haus/Attachments/Summer b party b 2.jpg"
+    del linked.designs[POSTER]
+    gone = phone.post("/api/app/1/designs", json={"note": "Haus/Fest.md", "design": POSTER, "href": placed["href"]})
+    assert (gone.status_code, gone.json()["detail"]["code"]) == (404, "design_gone")
+    linked.down = True
+    away = phone.get("/api/app/1/designs", params={"q": "party"})
+    assert (away.status_code, away.json()["detail"]["code"]) == (502, "nexdesign_unreachable")
+
+
+def test_the_app_puts_a_design_only_into_a_page_its_account_may_write(client: TestClient, home: Path,
+                                                                      linked: FakeNexdesign):
+    sam = person("sam")
+    with SessionLocal() as db:
+        sams = db.query(Account).filter_by(name="sam").one()
+    connect_nexdesign(sams.id)
+    phone = _device_of(sam)
+    answer = phone.post("/api/app/1/designs", json={"note": "Haus/Fest.md", "design": POSTER})
+    assert answer.status_code == 404
+    assert [request for request in linked.requests if request.url.path.endswith("/picture")] == []
+    assert not (home / "Attachments").exists()
+
+
+def test_the_app_routes_stay_out_of_the_promise_of_app_1():
+    from app.main import app
+
+    described = app.openapi()["paths"]
+    assert not [path for path in described if path.startswith("/api/app/1/designs")]

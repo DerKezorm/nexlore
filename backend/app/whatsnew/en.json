@@ -930,5 +930,17 @@
     ],
     "smallTitle": "",
     "small": []
+  },
+  "1.24.1": {
+    "lead": "Designs from nexdesign now come to the app for iPhone and iPad as well.",
+    "sections": [
+      {
+        "title": "Designs in the app",
+        "where": "App for iPhone and iPad, Insert › Design",
+        "body": "The app searches the designs from your nexdesign, each with a small picture of its first page, and puts them into the page as a picture with a link, as in the browser. “Refresh”, “Open in nexdesign” and “Remove design” are there too. You still connect nexdesign in the browser under My account › Connections."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
   }
 }

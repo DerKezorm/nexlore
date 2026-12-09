@@ -242,6 +242,8 @@ class Placed:
     name: str
     #: The link to the design, with the moment of the picture.
     href: str
+    #: The picture's id in the index (the app fetches it at ``/api/app/1/files/{id}`` at once).
+    file_id: int | None = None
 
 
 def design_href(base: str, open_path: str, at: datetime) -> str:
@@ -297,6 +299,7 @@ def place(db: Session, account_id: int, actor: Actor, note: str, design_id: str,
         if file is None:
             raise DesignsError("not_found", "Not found.", 404)
         embed = attachments.ink_embed(file, plan.note or note)
+        file_id = file.id
     logger.info("A design from nexdesign went into a page again=%s duplicate=%s", href is not None, stored.duplicate)
     return Placed(embed=embed, path=stored.path, name=name,
-                  href=design_href(base, design["open"], datetime.now(UTC)))
+                  href=design_href(base, design["open"], datetime.now(UTC)), file_id=file_id)

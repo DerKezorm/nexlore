@@ -5,7 +5,7 @@
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
-import { CHANGE_EVERY, createBridge, type BridgeHandle, type Message } from './bridge'
+import { CHANGE_EVERY, createBridge, type BridgeHandle, type DesignOptions, type Message } from './bridge'
 import { startEditorI18n } from './i18n'
 
 beforeAll(() => startEditorI18n('en'))
@@ -19,14 +19,14 @@ afterEach(async () => {
   }
 })
 
-async function open(text: string, options: { readOnly?: boolean } = {}): Promise<Open> {
+async function open(text: string, options: { readOnly?: boolean; designs?: DesignOptions } = {}): Promise<Open> {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const seen: Message[] = []
   const bridge = createBridge(host, (message) => seen.push(message))
   const made = { bridge, seen, host }
   opened.push(made)
-  bridge.load({ text, readOnly: options.readOnly, theme: { mode: 'dark', accent: '#2dd4bf' } })
+  bridge.load({ text, readOnly: options.readOnly, designs: options.designs, theme: { mode: 'dark', accent: '#2dd4bf' } })
   await bridge.settled()
   return made
 }
@@ -357,4 +357,82 @@ it('takes suggestions written with their # or brackets', async () => {
   await expect.poll(() => document.querySelector('.nx-suggest')?.textContent).toBe('Compost')
   view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   expect(await told(made)).toBe('Start #green [[Garden/Compost]]\n')
+})
+
+// --- Designs from nexdesign (nexlore-ios "Einfügen › Design", 1.24.1) ------------------------------------------------
+
+const HREF = 'https://design.example.com/design/dsg_poster1#nexlore-design=2026-12-07T13:30:05Z'
+const NEW_HREF = 'https://design.example.com/design/dsg_poster1#nexlore-design=2026-12-08T09:00:00Z'
+const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
+const DESIGN = `# Party\n\n![[Summer party.jpg]] [Summer party](${HREF})\n\nAfter\n`
+
+/** The design's block, once the app named its picture. */
+async function designShown(made: Open): Promise<HTMLElement> {
+  await expect.poll(() => of(made.seen, 'asset').some((message) => message.path === 'Summer party.jpg')).toBe(true)
+  const asked = of(made.seen, 'asset').find((message) => message.path === 'Summer party.jpg')!
+  made.bridge.answer(asked.id, { url: DOT })
+  await expect.poll(() => made.host.querySelector('[data-testid="design-picture"]')?.getAttribute('src')).toBe(DOT)
+  return made.host.querySelector<HTMLElement>('[data-testid="design-block"]')!
+}
+
+const buttons = (block: HTMLElement) => [...block.querySelectorAll('button')].map((button) => button.getAttribute('data-testid'))
+
+it('shows a design as its block, and without the app saying more only opens it in nexdesign', async () => {
+  const made = await open(DESIGN, { readOnly: true })
+  const block = await designShown(made)
+  expect(block.querySelector('[data-testid="design-name"]')?.textContent).toBe('Summer party')
+  expect(block.querySelector('[data-testid="design-taken"]')?.textContent).toMatch(/2026/)
+  // The paragraph's source is hidden beside the block.
+  expect(made.host.querySelector('.ProseMirror .nx-hide')?.textContent).toContain('![[Summer party.jpg]]')
+  expect(buttons(block)).toEqual(['design-open'])
+  block.querySelector<HTMLButtonElement>('[data-testid="design-open"]')!.click()
+  expect(of(made.seen, 'openLink')).toEqual([{ type: 'openLink', target: 'https://design.example.com/design/dsg_poster1', kind: 'url' }])
+  await sleep(CHANGE_EVERY + 100)
+  expect(of(made.seen, 'change')).toEqual([])
+})
+
+it('refreshes a design through the app and keeps the last picture with the reason when it cannot', async () => {
+  const made = await open(DESIGN, { designs: { writable: true, connected: true } })
+  const block = await designShown(made)
+  expect(buttons(block)).toEqual(['design-refresh', 'design-open', 'design-remove'])
+  block.querySelector<HTMLButtonElement>('[data-testid="design-refresh"]')!.click()
+  await expect.poll(() => of(made.seen, 'design')).toHaveLength(1)
+  const refresh = of(made.seen, 'design')[0] as Extract<Message, { action: 'refresh' }>
+  expect(refresh).toMatchObject({ type: 'design', action: 'refresh', href: HREF })
+  // Gone in nexdesign: said in the block, the page unchanged.
+  made.bridge.answer(refresh.id, { code: 'design_gone' })
+  await expect.poll(() => made.host.querySelector('[data-testid="design-problem"]')?.textContent).toMatch(/nexdesign/)
+  await sleep(CHANGE_EVERY + 100)
+  expect(of(made.seen, 'change')).toEqual([])
+  // Again, now with a new picture: the paragraph holds it.
+  made.host.querySelector<HTMLButtonElement>('[data-testid="design-refresh"]')!.click()
+  await expect.poll(() => of(made.seen, 'design')).toHaveLength(2)
+  const second = of(made.seen, 'design')[1] as Extract<Message, { action: 'refresh' }>
+  made.bridge.answer(second.id, { embed: '![[Summer party 2.jpg]]', name: 'Summer party', href: NEW_HREF, path: 'Haus/Attachments/Summer party 2.jpg' })
+  await expect.poll(async () => (await told(made))).toBe(`# Party\n\n![[Summer party 2.jpg]] [Summer party](${NEW_HREF})\n\nAfter\n`)
+})
+
+it('removes a design from the page and never offers a refresh while nexdesign is not connected', async () => {
+  const made = await open(DESIGN, { designs: { writable: true, connected: false } })
+  const block = await designShown(made)
+  expect(buttons(block)).toEqual(['design-open', 'design-remove'])
+  expect(block.querySelector('[data-testid="design-not-connected"]')).not.toBeNull()
+  made.bridge.setDesigns({ writable: true, connected: true })
+  await made.bridge.settled()
+  await expect.poll(() => buttons(made.host.querySelector<HTMLElement>('[data-testid="design-block"]')!)).toEqual(['design-refresh', 'design-open', 'design-remove'])
+  made.host.querySelector<HTMLButtonElement>('[data-testid="design-remove"]')!.click()
+  expect(await told(made)).toBe('# Party\n\nAfter\n')
+})
+
+it('puts a design the app chose into the page as one paragraph, and refuses anything else', async () => {
+  const made = await open('# Party\n\nBefore\n\n\n', { designs: { writable: true, connected: true, insert: true } })
+  const view = made.bridge.current()!.view
+  // The caret on the empty last line.
+  view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)))
+  made.bridge.command('insertDesign', { embed: '![[Script.jpg]]', name: 'Script', href: 'https://example.com/x' })
+  await made.bridge.settled()
+  expect(of(made.seen, 'error').map((message) => message.message)).toEqual(['insertDesign: not a design'])
+  made.bridge.command('insertDesign', { embed: '![[Summer party.jpg]]', name: 'Summer party', href: HREF })
+  // Its own paragraph after "Before", the caret on an empty line after it.
+  expect(await told(made)).toMatch(new RegExp(`^# Party\\n\\nBefore\\n\\n!\\[\\[Summer party\\.jpg\\]\\] \\[Summer party\\]\\(${HREF.replace(/[.?#=]/g, '\\$&')}\\)\\n\\s*$`))
 })

@@ -47,6 +47,7 @@ void startEditorI18n(navigator.language || 'en').then(
       setText: bridge.setText,
       setTheme: bridge.setTheme,
       setReadOnly: bridge.setReadOnly,
+      setDesigns: bridge.setDesigns,
       command: bridge.command,
       answer: bridge.answer,
       focus: bridge.focus,

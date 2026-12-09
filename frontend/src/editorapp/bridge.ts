@@ -24,7 +24,12 @@ import { editorLabels } from '../editor/labels'
 import type { EmbedShown, LinkHelpers } from '../editor/live'
 import { linkSuggest, refreshSuggest, type Active, type Suggestion } from '../editor/suggest'
 import { fileKind, isFileTarget } from '../lib/files'
+import { designOf, insertDesign, removeDesign, replaceDesign, type PlacedDesign } from '../designs/line'
+import { errorText } from '../lib/errors'
+import { AppDesigns, type DesignOptions, type RefreshAnswer } from './designs'
 import { rebase } from './rebase'
+
+export type { DesignOptions } from './designs'
 
 export type Theme = { mode: 'dark' | 'light'; accent?: string }
 
@@ -35,6 +40,8 @@ export type LoadOptions = {
   fontSize?: number
   spellcheck?: boolean
   placeholder?: string
+  /** Designs from nexdesign (`designs.tsx`): what their blocks and the "/" menu offer. Absent: nothing but showing. */
+  designs?: DesignOptions
 }
 
 /** What the keys above the keyboard light. */
@@ -49,12 +56,18 @@ export type Message =
   | { type: 'asset'; id: string; path: string }
   | { type: 'height'; px: number }
   | { type: 'error'; message: string }
+  /** "Einfügen › Design" from the "/" menu: the app opens its dialog and answers with `command('insertDesign', …)`. */
+  | { type: 'design'; action: 'pick' }
+  /** "Auffrischen": the app takes a new picture and answers `answer(id, {embed, name, href} | {code} | {problem})`. */
+  | { type: 'design'; action: 'refresh'; id: string; href: string }
 
 export type Bridge = {
   load: (options: LoadOptions) => void
   setText: (text: string) => void
   setTheme: (theme: Theme) => void
   setReadOnly: (readOnly: boolean) => void
+  /** What the designs' blocks offer, when the app learns it after `load` (nexdesign connected or not). */
+  setDesigns: (options: DesignOptions) => void
   command: (name: string, args?: Record<string, unknown>) => void
   answer: (id: string | number, payload: unknown) => void
   focus: () => void
@@ -112,6 +125,33 @@ function assetUrl(payload: unknown): string {
   return url
 }
 
+/** A placed design as the app hands it over, or null for anything else (its link must be a design's). */
+export function placedDesign(payload: unknown): PlacedDesign | null {
+  if (!payload || typeof payload !== 'object') return null
+  const { embed, name, href, path } = payload as Record<string, unknown>
+  if (typeof embed !== 'string' || !/^!\[\[[^[\]|#\n]+\]\]$/.test(embed) || typeof href !== 'string' || !designOf(href)) return null
+  return { embed, name: typeof name === 'string' ? name : '', href, path: typeof path === 'string' ? path : '' }
+}
+
+/** The answer to a refresh: the new design, or the sentence why there is none (from the server's code if it came). */
+function refreshAnswer(payload: unknown): RefreshAnswer {
+  const placed = placedDesign(payload)
+  if (placed) return { placed }
+  const values = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
+  if (typeof values.problem === 'string' && values.problem) return { problem: values.problem }
+  return { problem: errorText(typeof values.code === 'string' ? values.code : 'internal_error') }
+}
+
+/** The options of the designs as the app sent them: only what is known. */
+function designOptions(value: unknown): DesignOptions {
+  const given = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return {
+    writable: given.writable === true,
+    connected: typeof given.connected === 'boolean' ? given.connected : null,
+    insert: given.insert === true,
+  }
+}
+
 /** The plain text of a document up to a position, its blocks a line apart. */
 const plain = (doc: ProseNode, to: number) => doc.textBetween(0, to, '\n', '\ufffc')
 
@@ -159,8 +199,12 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
   propsBox.className = 'nx-app-properties'
   const editorBox = document.createElement('div')
   editorBox.className = 'nx-note-editor nx-app-editor'
-  host.append(propsBox, editorBox)
+  const designsBox = document.createElement('div')
+  designsBox.hidden = true
+  host.append(propsBox, editorBox, designsBox)
   const props = createRoot(propsBox)
+  const designsRoot = createRoot(designsBox)
+  let designs: DesignOptions = designOptions(null)
 
   let editor: NoteEditor | null = null
   let head = ''
@@ -258,6 +302,41 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
     )
   }
 
+  /** A refresh asks the app; its answer goes into the design's paragraph (one step that undo takes back). */
+  const refreshDesign = (holder: HTMLElement, href: string): Promise<RefreshAnswer> =>
+    new Promise((resolve) => {
+      const forNote = waiting
+      const id = String(++asked)
+      forNote.set(id, (payload) => {
+        const answer = refreshAnswer(payload)
+        if ('placed' in answer) {
+          const view = editor?.view
+          if (!view || forNote !== waiting || !replaceDesign(view, holder, answer.placed)) {
+            resolve({ problem: errorText('not_found') })
+            return
+          }
+        }
+        resolve(answer)
+      })
+      post({ type: 'design', action: 'refresh', id, href })
+    })
+
+  const showDesigns = () => {
+    // Reading, a design is still the app's to change when the page may be written (the app saves what changed).
+    designsRoot.render(
+      createElement(AppDesigns, {
+        host: editorBox,
+        options: designs,
+        refresh: refreshDesign,
+        open: (page: string) => openLink(page, 'url'),
+        remove: (holder: HTMLElement) => {
+          const view = editor?.view
+          if (view && designs.writable) removeDesign(view, holder)
+        },
+      }),
+    )
+  }
+
   const search = (kind: 'wiki' | 'tag') => (query: string): Suggestion[] => {
     const key = `${kind}:${query}`
     const known = suggestions.get(key)
@@ -343,6 +422,11 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
   const clicked = (event: MouseEvent) => {
     if (event.button !== 0) return
     const target = event.target as HTMLElement | null
+    // A design's block lies inside its link: its buttons say themselves what they open, the link never leads away.
+    if (target?.closest?.('.nx-embed-design')) {
+      event.preventDefault()
+      return
+    }
     const anchor = target?.closest?.('a[href]')
     if (anchor && host.contains(anchor)) {
       event.preventDefault()
@@ -388,6 +472,12 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
         const before = $from.parent.textBetween(Math.max(0, $from.parentOffset - 1), $from.parentOffset, undefined, '\ufffc')
         return view.dispatch(view.state.tr.insertText(before && !/\s/.test(before) ? ' #' : '#').scrollIntoView())
       }
+      case 'insertDesign': {
+        const made = placedDesign(args)
+        if (!made) return fail('insertDesign: not a design')
+        view.focus()
+        return insertDesign(view, made)
+      }
       case 'insertText':
         view.focus()
         return view.dispatch(view.state.tr.insertText(String(args?.text ?? '')).scrollIntoView())
@@ -412,6 +502,8 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
         assets = new Map()
         lastState = ''
         readOnly = !!options?.readOnly
+        designs = designOptions(options?.designs)
+        showDesigns()
         const split = splitNote(String(options?.text ?? ''))
         head = split.head
         told = head + split.body
@@ -434,6 +526,7 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
               return path === null ? written : (asset(path) ?? '')
             },
           },
+          design: designs.insert ? () => post({ type: 'design', action: 'pick' }) : undefined,
           plugins: [$prose(() => linkSuggest({ search: () => search('tag'), label: () => i18n.t('tags.title'), key: tagKey, open: TAG_OPEN, close: '' }))],
         })
         editor = made
@@ -482,6 +575,12 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
         showHead()
       })
     },
+    setDesigns: (options) => {
+      enqueue(() => {
+        designs = designOptions(options)
+        showDesigns()
+      })
+    },
     command: (name, args) => {
       enqueue(() => {
         if (editor && !readOnly) command(editor, String(name), args)
@@ -517,6 +616,8 @@ export function createBridge(host: HTMLElement, post: (message: Message) => void
       await editor?.destroy()
       editor = null
       props.unmount()
+      designsRoot.unmount()
+      designsBox.remove()
       propsBox.remove()
       editorBox.remove()
     },
