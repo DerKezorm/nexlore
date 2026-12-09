@@ -913,5 +913,22 @@
       "Gekoppelte Geräte und Schlüssel eines Kontos, das den zweiten Faktor noch schuldet, ruhen, bis er eingerichtet ist. Ein Konto, das nur über vertraute Anbieter kommt, behält sie.",
       "Eine Authenticator-App von früher an einem Konto ohne Passwort schaltest du mit einer frischen Anmeldung beim Anbieter ab."
     ]
+  },
+  "1.24.0": {
+    "lead": "Designs aus nexdesign kommen jetzt als Bild in deine Seiten. Deine Notizen bleiben, wie sie sind.",
+    "sections": [
+      {
+        "title": "Designs aus nexdesign",
+        "where": "Einfügen › Design, auch über / und die Befehlspalette",
+        "body": "„Design einfügen“ zeigt die Designs aus deinem nexdesign, durchsuchbar, jedes mit einem kleinen Bild der ersten Seite. Das gewählte kommt als Bild mit seinem Namen in die Seite; der Name führt zum Design in nexdesign. In Obsidian bleibt es lesbar: als eingebettetes Bild mit Link. „Auffrischen“ holt den neuen Stand, von selbst ändert sich nichts. Ist nexdesign nicht erreichbar oder das Design weg, bleibt das letzte Bild und nexlore sagt, warum."
+      },
+      {
+        "title": "Verbinden mit einem Klick",
+        "where": "Mein Konto › Verbindungen › Andere nex-Apps › nexdesign",
+        "body": "Verbunden wird einmal, wie bei nexnotes. nexlore darf die Designs nur lesen, nie ändern. „Zugriff beenden“ trennt die Verbindung auf beiden Seiten."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
   }
 }

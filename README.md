@@ -105,6 +105,10 @@ from one space into another that only resolve for people who may read both.*
   nexnotes may only add notes there: it sees your account and the names of those spaces, never what your notes say.
   "End access" ends the connection on both sides. The operator enters the address of nexnotes once under
   Server › Connections › Other nex apps (and allows "Connections into the local network" when it runs at home).
+- **Designs from nexdesign**: Insert › Design (also at `/` and in the command palette) puts a design from nexdesign
+  into the page as a picture of its first page with its name linking to the design; it stays readable in Obsidian as
+  an embedded picture with a link. "Refresh" takes a new picture, never by itself. nexlore may only read designs; you
+  connect it like nexnotes under My account › Connections › Other nex apps.
 - **From Immich**: photos and videos from an [Immich](https://immich.app) straight into a note or onto a canvas, at `/`,
   the toolbar's clip, the right-click and the canvas's bar. Each is copied once as the original and kept like an uploaded
   file (attachment folder, name from Immich, place and device taken out). The operator enters the one address of the

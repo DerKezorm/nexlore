@@ -913,5 +913,22 @@
       "Paired devices and keys of an account that still owes the second factor rest until it is set up. An account that comes through trusted providers only keeps them.",
       "An authenticator app from before on an account without a password you turn off with a fresh sign-in at the provider."
     ]
+  },
+  "1.24.0": {
+    "lead": "Designs from nexdesign now come into your pages as pictures. Your notes stay as they are.",
+    "sections": [
+      {
+        "title": "Designs from nexdesign",
+        "where": "Insert › Design, also at / and in the command palette",
+        "body": "“Insert design” shows the designs from your nexdesign, searchable, each with a small picture of its first page. The one you choose goes into the page as a picture with its name; the name leads to the design in nexdesign. In Obsidian it stays readable: an embedded picture with a link. “Refresh” fetches the new state, nothing changes by itself. When nexdesign cannot be reached or the design is gone, the last picture stays and nexlore says why."
+      },
+      {
+        "title": "Connect with one click",
+        "where": "My account › Connections › Other nex apps › nexdesign",
+        "body": "You connect once, as with nexnotes. nexlore may only read the designs, never change them. “End access” ends the connection on both sides."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
   }
 }
