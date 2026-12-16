@@ -150,7 +150,7 @@ from one space into another that only resolve for people who may read both.*
 - **Settings like in every nex app**: My account and, for the operator, Server, each area at an address of its own.
   Every page has its sidebar with "New note" and the search at the top and the way to the settings at the bottom.
   Light or dark belongs to the account and follows it to every device.
-- English and German; another language is one JSON file, uploaded by the operator (a template to start from is
+- English, German and French; another language is one JSON file, uploaded by the operator (a template to start from is
   offered under Server › General › Languages).
 
 ## Start

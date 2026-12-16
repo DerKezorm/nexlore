@@ -1,9 +1,9 @@
 /**
- * Languages. English and German ship with the app; the operator can add more as JSON files in `data/locales`,
+ * Languages. English, German and French ship with the app; the operator can add more as JSON files in `data/locales`,
  * which the server offers under `/api/locales`.
  *
  * English is always loaded and is the fallback: an added language may be incomplete, and whatever it leaves out
- * appears in English instead of as a raw key. For the two shipped languages `complete.test.ts` makes sure they have
+ * appears in English instead of as a raw key. For the shipped languages `complete.test.ts` makes sure they have
  * exactly the same keys, so the fallback never shows there.
  *
  * An added file for `en` or `de` is laid over the shipped texts, so a wording can be changed without a release.
@@ -52,6 +52,28 @@ async function german(): Promise<{ default: Texts }> {
   }
 }
 
+/**
+ * French, loaded when needed like German. The shared sign-in module has no French yet, so nexlore keeps its French
+ * words in `modules/oidc.fr.json`, in the same shape as `oidc.en.json` (as nexdiary does); when the module brings
+ * `oidc.fr.json` itself, this file goes to the module. Accounts and system mail bring their French themselves.
+ */
+async function french(): Promise<{ default: Texts }> {
+  const [own, oidc, konten, post] = await Promise.all([
+    import('./fr.json'),
+    import('./modules/oidc.fr.json'),
+    import('../vendor/nexkonten/konten.fr.json'),
+    import('../vendor/nexpost/post.fr.json'),
+  ])
+  return {
+    default: {
+      ...own.default,
+      ...oidcWording(oidc.default, { singleAccount: false, invitations: true }),
+      ...konten.default,
+      ...post.default,
+    },
+  }
+}
+
 type Texts = Record<string, unknown>
 
 interface Shipped {
@@ -63,6 +85,7 @@ interface Shipped {
 export const SHIPPED = {
   en: { name: 'English', load: () => Promise.resolve({ default: en }) },
   de: { name: 'Deutsch', load: german },
+  fr: { name: 'Français', load: french },
 } as const satisfies Record<string, Shipped>
 
 export type { LanguageOption } from '../vendor/nexsprachen/languages'
@@ -82,6 +105,7 @@ export const own = ownLanguages({ base: '/api/locales' })
 export const BUILT_IN = [
   { code: 'de', name: 'Deutsch' },
   { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
 ] as const
 
 /** Forget what the server said (after the card added or removed a language; and for tests). */
