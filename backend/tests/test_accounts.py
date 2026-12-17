@@ -225,6 +225,7 @@ def test_the_own_language(client: TestClient) -> None:
     sign_in(client, make_account("anna"))
     assert client.put("/api/me/language", json={"language": "de"}).json()["language"] == "de"
     assert client.get("/api/auth/me").json()["language"] == "de"
+    assert client.put("/api/me/language", json={"language": "fr"}).json()["language"] == "fr"
     assert client.put("/api/me/language", json={"language": "xx"}).status_code == 422
     assert client.put("/api/me/language", json={"language": ""}).json()["language"] == ""
 
