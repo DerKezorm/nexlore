@@ -1,4 +1,20 @@
 {
+  "1.25.0": {
+    "lead": "nexlore now speaks French.",
+    "sections": [
+      {
+        "title": "Français",
+        "where": "My account › Profile › Language",
+        "body": "nexlore now also speaks French: every text of the app, sign-in included. It follows your browser, or pick French as your language in your profile. Mails and What's new stay in English for now. Thanks to Alan, who translated it.",
+        "link": {
+          "label": "Alan on GitHub",
+          "href": "https://github.com/AlanCretel"
+        }
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.2.0": {
     "lead": "AI programs can now do everything you can do in nexlore, and you decide per tool what they may do on their own. Spaces can be renamed, people appear under a name of their own choosing, and nexlore tells you when a newer version is out.",
     "sections": [

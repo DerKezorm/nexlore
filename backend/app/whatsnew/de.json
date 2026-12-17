@@ -1,4 +1,20 @@
 {
+  "1.25.0": {
+    "lead": "nexlore spricht jetzt Französisch.",
+    "sections": [
+      {
+        "title": "Français",
+        "where": "Mein Konto › Profil › Sprache",
+        "body": "nexlore gibt es jetzt auch auf Französisch: jeder Text der App, die Anmeldung eingeschlossen. Es folgt deinem Browser, oder du wählst Französisch in deinem Profil als Sprache. Mails und „Was ist neu“ bleiben vorerst auf Englisch. Danke an Alan, der es übersetzt hat.",
+        "link": {
+          "label": "Alan auf GitHub",
+          "href": "https://github.com/AlanCretel"
+        }
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.2.0": {
     "lead": "KI-Programme können jetzt alles, was du in nexlore kannst, und du bestimmst je Werkzeug, was sie von sich aus dürfen. Bereiche lassen sich umbenennen, Menschen erscheinen unter einem selbst gewählten Namen, und nexlore sagt Bescheid, wenn eine neuere Version erschienen ist.",
     "sections": [
