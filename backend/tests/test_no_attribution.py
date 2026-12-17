@@ -34,6 +34,7 @@ PRODUCT_NAMES = {
     "frontend/e2e/mcp.spec.ts": re.compile(f"{_C} mcp add|{_C.capitalize()} Code"),
     "frontend/src/i18n/en.json": re.compile(f"{_C.capitalize()} Code"),
     "frontend/src/i18n/de.json": re.compile(f"{_C.capitalize()} Code"),
+    "frontend/src/i18n/fr.json": re.compile(f"{_C.capitalize()} Code"),
     "frontend/src/lib/aiProviders.ts": re.compile(rf"console\.{_A}\.com|api\.{_A}\.com|{_A.capitalize()}"),
     "backend/app/services/ai.py": re.compile(f"{_A}-version"),
     "backend/tests/test_ai.py": re.compile(f"{_A}-version"),
