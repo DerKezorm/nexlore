@@ -4,6 +4,8 @@
  */
 
 import { SHIPPED } from './index'
+import oidcFr from './modules/oidc.fr.json'
+import oidcEn from '../vendor/nexoidc/oidc.en.json'
 // The texts of "What's new" are served by the server since the module wasneu 0.1.0 (backend/app/whatsnew).
 import { whatsNewTexts } from '../test/whatsNewTexts'
 
@@ -124,5 +126,18 @@ describe('what is new', () => {
     for (const text of ['Jede gespeicherte Fassung einer Notiz', 'eine neue Fassung einer Notiz', 'Welche Fassung bleibt', 'bekommen eine WebP-Fassung']) {
       expect(PROGRAM_FASSUNG.test(text), text).toBe(false)
     }
+  })
+})
+
+/** French ships with the words of the sign-in module beside it (`modules/oidc.fr.json`), in the shape of the module's
+ * own files: every key, with its placeholders. */
+describe('the French words of the sign-in module', () => {
+  it('has every word of the module, with its placeholders', () => {
+    const holes = (text: unknown) => [...String(text).matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort()
+    const module = flatten(oidcEn)
+    const words = flatten(oidcFr)
+    expect([...module.keys()].filter((key) => !words.has(key))).toEqual([])
+    expect([...words.keys()].filter((key) => !module.has(key))).toEqual([])
+    expect([...words].filter(([key, text]) => JSON.stringify(holes(text)) !== JSON.stringify(holes(module.get(key)))).map(([key]) => key)).toEqual([])
   })
 })

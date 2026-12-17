@@ -25,7 +25,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexsprachen"
     prefix = "/api/locales"
     also: tuple[str, ...] = ()
-    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English"}
+    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English", "fr": "Français"}
     public_read = True
     has_template = False
     # The names nexlore's routes had before (routers/locales.py). nexlore publishes its description under

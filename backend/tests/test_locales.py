@@ -49,10 +49,10 @@ def test_the_list_of_before_reads_as_before(client: TestClient, folder: Path) ->
     entries = client.get("/api/locales").json()
     # Built in first, in nexlore's order, then the files; every entry keeps code, name and keys of before.
     assert [(entry["code"], entry["built_in"], entry["own"]) for entry in entries] == [
-        ("de", True, False), ("en", True, False), ("es", False, True)]
+        ("de", True, False), ("en", True, False), ("fr", True, False), ("es", False, True)]
     assert all({"code", "name", "keys"} <= set(entry) for entry in entries)
     # A page of before took every code that was not shipped: still exactly the operator's file.
-    assert [entry["code"] for entry in entries if entry["code"] not in ("de", "en")] == ["es"]
+    assert [entry["code"] for entry in entries if entry["code"] not in ("de", "en", "fr")] == ["es"]
 
 
 def test_a_good_file_is_listed_and_served_without_its_meta(client: TestClient, folder: Path) -> None:
