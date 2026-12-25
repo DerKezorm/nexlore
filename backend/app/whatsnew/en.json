@@ -1,4 +1,18 @@
 {
+  "1.25.1": {
+    "lead": "The iPhone and iPad app gets large collections in full again.",
+    "sections": [
+      {
+        "title": "Large collections in the app",
+        "where": "App for iPhone and iPad",
+        "body": "Once anything had been deleted from the trash for good, a newly connected device got only the first part of the list of your notes and files and came no further. The same went for devices that had not synced for a long time. It concerned collections from about 500 notes and files on. Now the list arrives to its end, and there is nothing to change in the app."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The database does not change."
+    ]
+  },
   "1.25.0": {
     "lead": "nexlore now speaks French.",
     "sections": [

@@ -1,4 +1,18 @@
 {
+  "1.25.1": {
+    "lead": "Die App für iPhone und iPad bekommt auch große Sammlungen wieder vollständig.",
+    "sections": [
+      {
+        "title": "Große Sammlungen in der App",
+        "where": "App für iPhone und iPad",
+        "body": "War schon einmal etwas endgültig aus dem Papierkorb gelöscht, bekam ein neu verbundenes Gerät nur den ersten Teil der Liste deiner Notizen und Dateien und kam danach nicht weiter. Dasselbe galt für Geräte, die lange nicht abgeglichen hatten. Betroffen waren Sammlungen ab etwa 500 Notizen und Dateien. Jetzt kommt die Liste bis zum Ende an, und an der App musst du nichts ändern."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Datenbank ändert sich nicht."
+    ]
+  },
   "1.25.0": {
     "lead": "nexlore spricht jetzt Französisch.",
     "sections": [
