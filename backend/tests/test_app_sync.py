@@ -241,6 +241,137 @@ def test_old_gone_rows_go_and_raise_the_oldest_cursor(world: World) -> None:
     assert world.get("/api/app/1/changes", since=start).status_code == 410
 
 
+def _gone_for_good(world: World, name: str = "Short lived") -> int:
+    """A note made, trashed and purged by hand: ``oldest`` lies above every row nothing happened to since."""
+    made = vault.create_note("Garden", name, b"x", actor=ACTOR)
+    vault.delete_path(made.path, actor=ACTOR)
+    vault.purge_trash(f"f-{made.id}")
+    with SessionLocal() as db:
+        oldest = cursor.state(db.connection())[1]
+        assert oldest > db.scalar(select(func.max(File.cursor)))
+    return oldest
+
+
+def _folded(world: World) -> int:
+    """The same without the trash: the row of a file moved outside is told for 30 days, then it goes."""
+    (world.vault / "Garden" / "Plan.md").rename(world.vault / "Garden" / "Moved.md")
+    index.scan()
+    with SessionLocal() as db:
+        db.execute(update(GoneFile).values(gone_at=utcnow() - timedelta(days=40)))
+        db.commit()
+    vault.purge_expired()
+    with SessionLocal() as db:
+        return cursor.state(db.connection())[1]
+
+
+def _whole_list(world: World, limit: int = 1) -> tuple[list[dict[str, Any]], int]:
+    """As the app reads: page after page from 0 until ``more`` is false."""
+    items: list[dict[str, Any]] = []
+    at = 0
+    for _ in range(50):
+        answer = world.get("/api/app/1/changes", since=at, limit=limit)
+        assert answer.status_code == 200, f"after {len(items)} items, since={at}: {answer.text}"
+        page = answer.json()
+        assert len(page["items"]) <= limit
+        items += page["items"]
+        at = page["cursor"]
+        if not page["more"]:
+            return items, at
+    raise AssertionError("the list never ended")
+
+
+@pytest.mark.parametrize("way", [_gone_for_good, _folded])
+@pytest.mark.parametrize("limit", [1, 3])
+def test_the_whole_list_comes_in_pages_below_the_oldest_cursor(world: World, way: Any, limit: int) -> None:
+    way(world)
+    expected = {item["path"] for item in world.changes()["items"]}
+    assert len(expected) == 4
+    items, end = _whole_list(world, limit)
+    assert {item["path"] for item in items} == expected and len(items) == 4
+    # The cursor of the last page is good for the next question, also after a restart, and news arrive with it.
+    cursor.forget()
+    assert world.changes(end)["items"] == []
+    vault.create_note("Garden", "Peas", b"# Peas\n", actor=ACTOR)
+    assert [item["path"] for item in world.changes(end)["items"]] == ["Garden/Peas.md"]
+
+
+def test_only_the_pages_of_a_list_go_below_the_oldest_cursor(world: World) -> None:
+    oldest = _gone_for_good(world)
+    for since in range(1, oldest):
+        assert world.get("/api/app/1/changes", since=since).status_code == 410, since
+    first = world.changes(limit=1)
+    second = world.changes(first["cursor"], limit=1)
+    ends = {first["cursor"], second["cursor"]}
+    for since in range(1, oldest):
+        expected = 200 if since in ends else 410
+        assert world.get("/api/app/1/changes", since=since, limit=100).status_code == expected, since
+    # A page may be asked again (its answer got lost); another device never got these numbers.
+    assert world.changes(first["cursor"], limit=1) == second
+    other = world.phone.get("/api/app/1/changes", params={"since": first["cursor"]}, headers=bearer(pair(world.anna)))
+    assert other.status_code == 410
+
+
+def test_what_goes_for_good_while_the_list_is_read_starts_it_over(world: World) -> None:
+    _gone_for_good(world)
+    first = world.changes(limit=1)
+    given = first["items"][0]
+    vault.delete_path(given["path"], actor=ACTOR)
+    trashed = world.changes(first["cursor"])
+    assert [item["id"] for item in trashed["items"] if item["deleted"]] == [given["id"]]
+    second = world.changes(first["cursor"], limit=1)
+    assert second["items"][0]["deleted"] is False
+    vault.purge_trash(f"f-{given['id']}")
+    # The app holds the file and no page could say any more that it went.
+    for page in (first, second):
+        assert world.get("/api/app/1/changes", since=page["cursor"]).status_code == 410
+    items, _end = _whole_list(world)
+    assert len(items) == 3 and given["id"] not in {item["id"] for item in items}
+
+
+def test_what_was_in_the_trash_before_the_list_may_go_while_it_is_read(world: World) -> None:
+    old = vault.create_note("Garden", "Old", b"x", actor=ACTOR)
+    vault.delete_path(old.path, actor=ACTOR)
+    first = world.changes(limit=1)
+    second = world.changes(first["cursor"], limit=1)
+    vault.purge_trash(f"f-{old.id}")
+    rest = world.changes(second["cursor"])
+    assert rest["more"] is False
+    assert len({item["id"] for item in first["items"] + second["items"] + rest["items"]}) == 4
+
+
+def test_a_page_of_changes_is_no_page_of_the_whole_list(world: World) -> None:
+    start = world.changes()["cursor"]
+    for name in ("One", "Two", "Three"):
+        vault.create_note("Garden", name, b"x", actor=ACTOR)
+    plan = world.id_of("Garden/Plan.md")
+    vault.delete_path("Garden/Plan.md", actor=ACTOR)
+    page = world.changes(start, limit=1)
+    assert page["more"] is True and page["items"][0]["path"] == "Garden/One.md"
+    # The app holds the plan from before, and this page did not get to its delete.
+    vault.purge_trash(f"f-{plan}")
+    assert world.get("/api/app/1/changes", since=page["cursor"]).status_code == 410
+
+
+def test_the_pages_of_a_list_are_remembered_for_a_while_and_not_without_end(
+    world: World, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _gone_for_good(world)
+    clock = {"now": 5000.0}
+    monkeypatch.setattr(cursor, "_clock", lambda: clock["now"])
+    first = world.changes(limit=1)
+    clock["now"] += cursor.LIST_SECONDS - 1
+    second = world.changes(first["cursor"], limit=1)
+    clock["now"] += 2
+    assert world.get("/api/app/1/changes", since=first["cursor"]).status_code == 410
+    assert world.get("/api/app/1/changes", since=second["cursor"]).status_code == 200
+    clock["now"] += cursor.LIST_SECONDS
+    assert world.get("/api/app/1/changes", since=second["cursor"]).status_code == 410
+    # A list of more pages than there is room for comes to its end all the same.
+    monkeypatch.setattr(cursor, "LIST_PAGES", 2)
+    assert len(_whole_list(world)[0]) == 4
+    assert len(cursor.lists) == 2
+
+
 def test_a_new_file_never_takes_the_id_of_one_gone_for_good(world: World) -> None:
     made = vault.create_note("Garden", "Short lived", b"x", actor=ACTOR)
     vault.delete_path(made.path, actor=ACTOR)

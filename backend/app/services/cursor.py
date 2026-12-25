@@ -12,7 +12,7 @@ transactions commit in the order of their numbers: whoever reads ``last`` sees e
 **What may not be told any more.** A row that goes for good (the trash emptied after its time) can no longer report
 that it went. ``oldest`` rises to its number then, and an app that asks from before it starts over (410). A live row
 that goes without the trash (a scan folding a moved file into its old row) leaves a ``GoneFile`` behind that reports it
-as deleted, until the trash's time is over.
+as deleted, until the trash's time is over. The next page of a whole list is not such an app, see ``WholeLists``.
 
 **A space that comes to be read.** An account that becomes a member of a space (or the operator, who reads the spaces
 without members) would get the space in ``spaces`` but none of its rows, which kept their old numbers. So every live
@@ -25,6 +25,8 @@ id of the newest file gone for good; the app would take it for that file. New ro
 from __future__ import annotations
 
 import threading
+import time
+from collections import OrderedDict
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
@@ -43,6 +45,58 @@ ROW = 1
 #: Grows with every commit that handed out a number: ``/wait`` looks at it instead of at the database.
 moved = 0
 _moved_lock = threading.Lock()
+
+#: How long the next page of a whole list may take, and how many page ends are remembered at once.
+LIST_SECONDS = 3600.0
+LIST_PAGES = 5000
+_clock = time.monotonic
+
+
+class WholeLists:
+    """Where the pages of the whole list (``since=0``) ended that devices are reading just now.
+
+    A row nothing happened to keeps its number for years, so most of a vault lies below ``oldest`` once anything was
+    trashed later and went for good. The end of such a page looks like the cursor of an app that was away for long,
+    but its device is only in the middle of the list. Up to 1.25.0 it was refused like the other (410), and no device
+    came past the first page.
+
+    What a device in the middle of the list cannot be told is only what went for good **after** the list began: until
+    then it had been given nothing. So each end carries ``last`` as it was at the first page, and it is good while
+    ``oldest`` has not passed that. In memory: one worker, and after a restart the app starts the list over.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        #: (device, cursor) → (when it runs out, ``last`` at the first page), the oldest first.
+        self._ends: OrderedDict[tuple[int, int], tuple[float, int]] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._ends)
+
+    def remember(self, device_id: int, end: int, began: int) -> None:
+        now = _clock()
+        with self._lock:
+            self._ends[(device_id, end)] = (now + LIST_SECONDS, began)
+            self._ends.move_to_end((device_id, end))
+            while len(self._ends) > LIST_PAGES or next(iter(self._ends.values()))[0] <= now:
+                self._ends.popitem(last=False)
+
+    def began(self, device_id: int, end: int) -> int | None:
+        """``last`` at the first page of the list this device is reading, None when ``end`` ends no page of it."""
+        with self._lock:
+            found = self._ends.get((device_id, end))
+        return found[1] if found is not None and found[0] > _clock() else None
+
+    def clear(self) -> None:
+        with self._lock:
+            self._ends.clear()
+
+
+lists = WholeLists()
+
+
+def forget() -> None:
+    lists.clear()
 
 
 def _ensure(connection: Connection) -> None:

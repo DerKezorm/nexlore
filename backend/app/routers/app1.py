@@ -506,7 +506,9 @@ def changes(
     with SessionLocal() as db:
         # ``last`` first: everything numbered up to it is committed, so nothing below it can still come.
         last, oldest = cursor.state(db.connection())
-        if since and (since < oldest or since > last):
+        # In the middle of the whole list the device knows everything since the list began, not only since this page.
+        began = cursor.lists.began(found.device_id, since) if since else last
+        if since and (since > last or max(since, began or 0) < oldest):
             raise error("cursor_expired", "The cursor is older than what the server still knows.", 410)
         names = dict(db.execute(select(Space.id, Space.folder)).all())
         rows = db.execute(
@@ -535,6 +537,8 @@ def changes(
     found_items.sort(key=lambda pair: pair[0])
     more = len(found_items) > limit
     page = found_items[:limit]
+    if more and began is not None:
+        cursor.lists.remember(found.device_id, page[-1][0], began)
     # Of one id only the newest state, should a row and an entry of the gone ever meet on one page.
     newest: dict[int, int] = {}
     for position, (_number, item) in enumerate(page):
