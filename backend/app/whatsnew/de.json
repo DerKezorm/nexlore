@@ -1,4 +1,18 @@
 {
+  "1.25.2": {
+    "lead": "Die Schnellaktionen der installierten App erscheinen jetzt in deiner Sprache.",
+    "sections": [
+      {
+        "title": "Schnellaktionen in deiner Sprache",
+        "where": "Symbol der installierten App › Rechtsklick oder langer Druck",
+        "body": "„Schnell erfassen“, „Kalender“ und „Aufgaben“ standen bisher überall auf Englisch da, auch wenn alles andere deutsch war. Sie richten sich jetzt nach der Sprache des Browsers: Deutsch, Französisch oder Englisch, dazu die Sprachen, die ein Admin selbst hinzugefügt hat. Der Browser holt sich die neuen Namen von selbst, das kann einen Tag oder länger dauern."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Datenbank ändert sich nicht."
+    ]
+  },
   "1.25.1": {
     "lead": "Die App für iPhone und iPad bekommt auch große Sammlungen wieder vollständig.",
     "sections": [

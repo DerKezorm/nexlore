@@ -1,4 +1,18 @@
 {
+  "1.25.2": {
+    "lead": "The shortcuts of the installed app now come in your language.",
+    "sections": [
+      {
+        "title": "Shortcuts in your language",
+        "where": "Symbol of the installed app › right click or long press",
+        "body": "“Quick capture”, “Calendar” and “Tasks” were in English everywhere, even when everything else was not. They now follow the language of the browser: German, French or English, and the languages an admin has added. The browser fetches the new names by itself, which can take a day or longer."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The database does not change."
+    ]
+  },
   "1.25.1": {
     "lead": "The iPhone and iPad app gets large collections in full again.",
     "sections": [
