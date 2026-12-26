@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,7 +14,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -85,6 +86,7 @@ from .services import (
     updates,
     watcher,
 )
+from .services import manifest as manifest_service
 from .services.konten_store import KontenStore
 from .vendor import nexoidc
 from .vendor.nexki import api as ki_api
@@ -357,6 +359,10 @@ def _asked_again(path: str) -> bool:
     return path in ALWAYS_ASK or path.startswith(ALWAYS_ASK_FOLDERS)
 
 
+#: Comes in the language of the browser (``_manifest`` below), not as the file it is.
+MANIFEST = "manifest.webmanifest"
+
+
 def _mount_frontend(target: FastAPI, dist: Path) -> None:
     index = dist / "index.html"
     if not index.exists():
@@ -367,6 +373,21 @@ def _mount_frontend(target: FastAPI, dist: Path) -> None:
     start_page = index.resolve()
     pdf_frame = (dist / "pdfview.html").resolve()
 
+    @target.get(f"/{MANIFEST}", include_in_schema=False, response_model=None)
+    def _manifest(request: Request) -> Response:
+        # The names of the shortcuts in the browser's language (services/manifest.py). The answer depends on
+        # Accept-Language: a cache in between keeps one per language, the browser asks again each time.
+        try:
+            base = json.loads((dist / MANIFEST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        if not isinstance(base, dict):
+            base = {}
+        language = manifest_service.choose(request.headers.get("accept-language", ""))
+        body = json.dumps(manifest_service.localized(base, language), ensure_ascii=False, indent=2)
+        return Response(body, media_type="application/manifest+json",
+                        headers={"Cache-Control": "no-cache", "Vary": "Accept-Language", "Content-Language": language})
+
     @target.get("/{path:path}", include_in_schema=False, response_model=None)
     def spa(path: str) -> FileResponse | JSONResponse:
         if path == "api" or path.startswith("api/"):
@@ -376,9 +397,6 @@ def _mount_frontend(target: FastAPI, dist: Path) -> None:
             if path == "sw.js":
                 # The service worker: always the newest, and allowed to act for the whole app.
                 return FileResponse(candidate, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
-            if path.endswith(".webmanifest"):
-                return FileResponse(candidate, media_type="application/manifest+json",
-                                    headers={"Cache-Control": "no-cache"})
             if candidate == pdf_frame:
                 return FileResponse(candidate, media_type="text/html", headers={
                     "Content-Security-Policy": PDF_FRAME_POLICY, "X-Frame-Options": "SAMEORIGIN",

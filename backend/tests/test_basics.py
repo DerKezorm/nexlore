@@ -90,7 +90,7 @@ def test_the_service_worker_is_always_fetched_anew_and_the_manifest_has_its_type
     assert worker.headers["cache-control"] == "no-cache"
     manifest = client.get("/manifest.webmanifest")
     assert manifest.headers["content-type"].startswith("application/manifest+json")
-    assert manifest.json() == {"name": "nexlore"}
+    assert manifest.json()["name"] == "nexlore"
 
 
 def test_the_pdf_frame_has_its_own_strict_policy_and_only_the_assets_open_to_it(tmp_path: Path) -> None:

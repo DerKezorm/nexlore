@@ -2663,5 +2663,11 @@
       "toConnections": "Zu den Verbindungen",
       "insert": "Einfügen"
     }
+  },
+  "manifest": {
+    "description": "Notizen als Markdown-Dateien, mit einem Graphen zum Hineinzoomen.",
+    "capture": "Schnell erfassen",
+    "calendar": "Kalender",
+    "tasks": "Aufgaben"
   }
 }

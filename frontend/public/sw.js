@@ -7,13 +7,15 @@
  *   the covers of another nex app).
  * - Pages always from the network first; the kept page only when the network is gone. Scripts and styles under
  *   /assets/ carry their content in their name, so a kept one is always right.
+ * - The manifest is not kept: the server writes it in the language of the browser, and a kept copy would hold the
+ *   shortcuts in the language of before (a worker does not see Accept-Language, so Vary does not help its cache).
  * - Signing out empties every cache (the page asks, see lib/offline.ts).
  *
  * Working offline is for later, first as a copy to read.
  */
-const CACHE = 'nexlore-app-v2'
+const CACHE = 'nexlore-app-v3'
 // ?v=2 since the new mark: a new address passes old copies in the browser by. Raise it with a new mark.
-const SHELL = ['/', '/manifest.webmanifest', '/logo.svg?v=2', '/theme.js', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2']
+const SHELL = ['/', '/logo.svg?v=2', '/theme.js', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

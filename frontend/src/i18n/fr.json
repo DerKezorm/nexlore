@@ -2663,5 +2663,11 @@
       "toConnections": "Aux connexions",
       "insert": "Insérer"
     }
+  },
+  "manifest": {
+    "description": "Des notes en fichiers Markdown, avec un graphe dans lequel zoomer.",
+    "capture": "Saisie rapide",
+    "calendar": "Calendrier",
+    "tasks": "Tâches"
   }
 }
