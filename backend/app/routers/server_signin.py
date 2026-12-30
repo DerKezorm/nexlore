@@ -92,7 +92,6 @@ def read(operator: OperatorAccount, db: DbSession) -> dict[str, Any]:
 def save(payload: SignInIn, request: Request, operator: OperatorAccount, db: DbSession) -> dict[str, Any]:
     change(db, request, operator, password_login=payload.password_login, factor_required=payload.factor_required,
            passkeys_allowed=payload.passkeys_allowed, current_password=payload.current_password)
-    db.refresh(operator)
     return view(db, operator)
 
 

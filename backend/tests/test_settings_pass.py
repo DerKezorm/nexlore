@@ -192,6 +192,18 @@ def test_the_passkey_switch_saves_on_the_old_way_too(client: TestClient, operato
     assert client.get("/api/server/sign-in").json()["passkeys_allowed"] is False
 
 
+@pytest.mark.parametrize("allowed", [False, True])
+def test_a_switch_of_the_sign_in_that_was_saved_answers_with_what_counts_now(
+    client: TestClient, operator: Account, allowed: bool
+) -> None:
+    with SessionLocal() as db:
+        settings_service.save(db, {"passkeys_allowed": not allowed})
+    saved = client.put("/api/server/sign-in", json={"passkeys_allowed": allowed})
+    assert saved.status_code == 200, saved.text
+    assert saved.json() == client.get("/api/server/sign-in").json()
+    assert (saved.json()["passkeys_allowed"], saved.json()["operator_has_password"]) == (allowed, True)
+
+
 def test_ready_for_the_internet_is_the_operators(client: TestClient, operator: Account) -> None:
     found = client.get("/api/server/sign-in/readiness").json()
     assert [point["key"] for point in found["points"]][:3] == ["address", "factorForAll", "ownAccount"]
