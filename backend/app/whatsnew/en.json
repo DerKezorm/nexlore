@@ -1,4 +1,25 @@
 {
+  "1.25.3": {
+    "lead": "An account without a password can now change its sign-in provider.",
+    "sections": [
+      {
+        "title": "Change providers without a password",
+        "where": "My account › Security › Sign-in providers",
+        "body": "Whoever signs in through a provider only could not link a second one, and so never got away from it. Now it works: you sign in once more at the provider you have, go straight on to the new one, and can then unlink the old one. The last way into your account always stays."
+      },
+      {
+        "title": "A fresh sign-in with one click",
+        "where": "My account › Profile and Security",
+        "body": "Without a password, a new username, a new address, new recovery codes and passkeys need a sign-in of the last five minutes. The message now says so, and has a button that takes you to your provider and back."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The switches under Server › Sign-in reported an error when saving although they had been saved. That is fixed.",
+      "On a phone the name of a provider is no longer cut off.",
+      "The database does not change."
+    ]
+  },
   "1.25.2": {
     "lead": "The shortcuts of the installed app now come in your language.",
     "sections": [

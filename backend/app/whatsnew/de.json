@@ -1,4 +1,25 @@
 {
+  "1.25.3": {
+    "lead": "Ein Konto ohne Passwort kann jetzt den Anmeldeanbieter wechseln.",
+    "sections": [
+      {
+        "title": "Anbieter wechseln ohne Passwort",
+        "where": "Mein Konto › Sicherheit › Anmeldeanbieter",
+        "body": "Wer sich nur über einen Anbieter anmeldet, konnte bisher keinen zweiten verknüpfen und kam so nie von ihm weg. Jetzt geht es: Du meldest dich noch einmal bei deinem bisherigen Anbieter an, gehst von dort gleich zum neuen weiter und kannst den alten danach lösen. Der letzte Weg in dein Konto bleibt immer bestehen."
+      },
+      {
+        "title": "Frisch anmelden mit einem Klick",
+        "where": "Mein Konto › Profil und Sicherheit",
+        "body": "Ohne Passwort brauchen ein neuer Benutzername, eine neue Adresse, neue Wiederherstellungscodes und Passkeys eine Anmeldung aus den letzten fünf Minuten. Die Meldung sagt das jetzt auch und hat einen Knopf, der dich zu deinem Anbieter und zurück bringt."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Schalter unter Server › Anmeldung meldeten beim Speichern einen Fehler, obwohl sie gespeichert waren. Das ist behoben.",
+      "Auf dem Handy wird der Name eines Anbieters nicht mehr abgeschnitten.",
+      "Die Datenbank ändert sich nicht."
+    ]
+  },
   "1.25.2": {
     "lead": "Die Schnellaktionen der installierten App erscheinen jetzt in deiner Sprache.",
     "sections": [
