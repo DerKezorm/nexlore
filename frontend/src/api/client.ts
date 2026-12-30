@@ -11,7 +11,7 @@ import { readerNow } from '../lib/everyday'
 import type { Appearance } from '../lib/appearance'
 import type { Colours, Weak } from '../lib/themes'
 import type { SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
-import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
+import type { AuthentikAddress, MyOidcProvider } from '../vendor/nexoidc/oidc'
 
 export class ApiError extends Error {
   constructor(
@@ -667,8 +667,9 @@ export type Methods = {
   /** "Forgot your password?" by mail (a mail server, the public address, signing in by password). */
   forgot_mail?: boolean
 }
-/** An active provider and whether the own account is linked to it. */
-export type MyProvider = ProviderButton & { linked: boolean }
+/** An active provider for the box "Sign-in providers": whether the own account is linked to it, and how the account
+ * proves itself before it links it (the shared sign-in module, `linking.overview`). */
+export type MyProvider = MyOidcProvider
 export type Member = { name: string; role: Role; you: boolean }
 export type Invite = {
   id: number

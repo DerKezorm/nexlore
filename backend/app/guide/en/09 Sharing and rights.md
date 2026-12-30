@@ -38,7 +38,7 @@ Under **My account › Profile** you enter your **mail address** and save; nexlo
 
 Only you enter your address. The operator can remove it under **Settings › Server › Accounts**, but cannot enter one. If you sign in only through a sign-in service such as authentik, the address comes from there and can only be changed there. If your account has a password and is linked to a sign-in service as well, you keep your own address; if the service knows a different one, the profile offers to take it.
 
-Under **My account › Security › Sign-in providers** every sign-in service the operator set up has a line: **Link** asks for your password once more and takes you there, after that its button on the sign-in page leads into your account; **Unlink** takes the link away again. nexlore never finds your account by your mail address: whoever has the same address at a sign-in service is not you here until you link yourself.
+Under **My account › Security › Sign-in providers** every sign-in service the operator set up has a line: **Link** asks for your password once more and takes you there, after that its button on the sign-in page leads into your account; **Unlink** takes the link away again. If your account has no password, you sign in once more at the service you have instead and go straight on to the new one from there; the last way into your account cannot be unlinked. nexlore never finds your account by your mail address: whoever has the same address at a sign-in service is not you here until you link yourself.
 
 For mail to go out, the operator enters a server under **Settings › Server › Mail**. Without one a new address counts at once, without a link, and no mail goes out.
 

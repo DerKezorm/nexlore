@@ -11,6 +11,10 @@ import os from 'node:os'
 import path from 'node:path'
 
 const PORT = 8471
+/** nexlore under a name of the home network (nexoidc.spec.ts): over plain http a browser sends no `Sec-Fetch-Site` there
+ * (it does to localhost), and the provider under 127.0.0.1 is another site, as a real one is. */
+const HOME_NETWORK_NAME = 'nexlore.test'
+process.env.NEXLORE_E2E_HOME_NETWORK = `http://${HOME_NETWORK_NAME}:${PORT}`
 const external = process.env.E2E_BASE_URL
 
 /**
@@ -230,6 +234,7 @@ export default defineConfig({
     // nexlore's dark look as before, so the browser says dark. A test that wants light opens a context of its own.
     colorScheme: 'dark',
     storageState: SIGNED_IN,
+    launchOptions: { args: [`--host-resolver-rules=MAP ${HOME_NETWORK_NAME} 127.0.0.1`] },
   },
   webServer: external
     ? undefined
@@ -252,6 +257,14 @@ export default defineConfig({
         reuseExistingServer: false,
         timeout: 20_000,
         env: { FAKE_POSTBOX_PORT: '8476', FAKE_SMTP_PORT: '2525' },
+      },
+      // The same once more: a second sign-in provider, for an account that moves from one to the other.
+      {
+        command: 'node e2e/fake-postbox.mjs',
+        url: 'http://127.0.0.1:8477/health',
+        reuseExistingServer: false,
+        timeout: 20_000,
+        env: { FAKE_POSTBOX_PORT: '8477', FAKE_SMTP_PORT: '2526' },
       },
       {
         command: `${python} -m uvicorn app.main:app --host 127.0.0.1 --port ${PORT}`,

@@ -1,13 +1,15 @@
 /**
- * "Sign-in and security": the boxes come from the shared account module (konten 1.4.0, `SecurityBoxes`, E70): the
+ * "Sign-in and security": the boxes come from the shared account module (konten 1.5.0, `SecurityBoxes`, E70): the
  * second factor with its recovery codes, the passkeys, "Signed-in devices", and after a password set through a link
  * "These devices still have access". Here only what nexlore hands in: its calls (`securityCalls`), its account, its
- * error words, and loading the account again after a change.
+ * error words, the way to a fresh sign-in at a provider for an account without a password, and loading the account
+ * again after a change.
  */
 import { useTranslation } from 'react-i18next'
 
 import { securityCalls, type Me } from '../../api/client'
 import { problemText } from '../../lib/errors'
+import { signInAgain } from '../../lib/providers'
 import { useAuth } from '../../state/auth'
 import {
   PasskeysBox as ModulePasskeysBox,
@@ -47,7 +49,7 @@ export function securityAccount(me: Me): SecurityAccount {
 export function SecondFactor({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const { refresh } = useAuth()
-  return <SecondFactorBoxes t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} />
+  return <SecondFactorBoxes t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInAgain={(error) => signInAgain(error, t)} />
 }
 
 /** The own passkeys: list, add (one window: name and password, then the browser), remove. Also on the page that
@@ -55,7 +57,7 @@ export function SecondFactor({ me }: { me: Me }) {
 export function PasskeysBox({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const { refresh } = useAuth()
-  return <ModulePasskeysBox t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} />
+  return <ModulePasskeysBox t={t} problem={problemText} language={i18n.language} account={securityAccount(me)} calls={securityCalls} onChanged={refresh} signInHref={areaPath('sign-in')} signInAgain={(error) => signInAgain(error, t)} />
 }
 
 /** "Signed-in devices": this browser marked, each signed out alone with when and from where, "Sign out everywhere else"

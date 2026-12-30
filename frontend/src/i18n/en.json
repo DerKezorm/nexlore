@@ -1219,7 +1219,6 @@
     "page": "My account",
     "signOut": "Sign out",
     "title": "My account",
-    "linked": "Your account is linked to {{name}}.",
     "password": {
       "submit": "Change password",
       "done": "Password changed. Other browsers have to sign in again."
@@ -1227,7 +1226,6 @@
     "sessions": {
       "done": "Every other browser is signed out."
     },
-    "unlinked": "No longer linked to {{name}}.",
     "signOutText": "Signs you out in this browser. Other devices stay signed in.",
     "profileSaved": "Profile saved."
   },

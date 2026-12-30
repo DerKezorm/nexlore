@@ -9,15 +9,9 @@
 import { useTranslation } from 'react-i18next'
 
 import type { ProviderButton } from '../api/client'
+import { go, startAddress } from '../lib/providers'
 import { OrLine } from '../vendor/nexui'
 import { AccountButton } from './AccountButton'
-
-/** Where a provider's button leads: its start, with the invitation or the page a direct link asked for. */
-function startAddress(slug: string, { invite, next }: { invite?: string; next?: string } = {}): string {
-  const start = `/api/oidc/${encodeURIComponent(slug)}/start`
-  if (invite) return `${start}?invite=${encodeURIComponent(invite)}`
-  return next && next !== '/' ? `${start}?next=${encodeURIComponent(next)}` : start
-}
 
 export function ProviderButtons({
   providers,
@@ -40,7 +34,7 @@ export function ProviderButtons({
       {withOr && <OrLine>{t('oidc.login.or')}</OrLine>}
       <div className="flex flex-col gap-2" data-testid="provider-buttons">
         {providers.map((provider) => (
-          <AccountButton key={provider.slug} name="oidc.login.button" wide onClick={() => window.location.assign(startAddress(provider.slug, { invite, next }))}>
+          <AccountButton key={provider.slug} name="oidc.login.button" wide onClick={() => go(startAddress(provider.slug, { invite, next }))}>
             {invite ? t('oidc.invite.button', { name: provider.label }) : t('oidc.login.button', { name: provider.label })}
           </AccountButton>
         ))}

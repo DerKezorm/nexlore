@@ -13,6 +13,7 @@ export const OLD_ACCOUNT_CODES: Readonly<Record<string, string>> = {
   invalid_name: 'username_invalid',
   totp_code_wrong: 'code_wrong',
   second_factor_expired: 'sign_in_expired',
+  fresh_sign_in_required: 'fresh_sign_in_needed',
 }
 
 /** Why the last name was refused (`reason`, `char`, `word`): pages keep only the code, the sentence still says

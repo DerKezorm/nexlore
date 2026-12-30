@@ -1219,7 +1219,6 @@
     "page": "Mein Konto",
     "signOut": "Abmelden",
     "title": "Mein Konto",
-    "linked": "Dein Konto ist mit {{name}} verknüpft.",
     "password": {
       "submit": "Passwort ändern",
       "done": "Passwort geändert. Andere Browser müssen sich neu anmelden."
@@ -1227,7 +1226,6 @@
     "sessions": {
       "done": "Alle anderen Browser sind abgemeldet."
     },
-    "unlinked": "Nicht mehr mit {{name}} verknüpft.",
     "signOutText": "Meldet dich in diesem Browser ab. Andere Geräte bleiben angemeldet.",
     "profileSaved": "Profil gespeichert."
   },

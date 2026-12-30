@@ -3,17 +3,21 @@
  * Contract tests 33 and 34 of the shared sign-in module (started from the shared copy, then nexlore's file).
  *
  * The provider is the stand-in of e2e/fake-postbox.mjs (an OpenID Connect provider over http on 8476 with a key made
- * at its start, sending the browser straight back with a code for whoever POST /oidc/next named). Never a real
+ * at its start, whose page sends the browser straight back with a code for whoever POST /oidc/next named). Never a real
  * provider, never the network. The page is the operator `tester` of the fixtures.
  */
 import path from 'node:path'
 
-import { request, type Page } from '@playwright/test'
+import { request, type Page, type Request } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 const TAB = { 'X-Nexlore-Client': 'tab-e2e-oidc00' }
 const PROVIDER = 'http://127.0.0.1:8476'
 const ISSUER = `${PROVIDER}/oidc`
+/** The second provider, to which an account moves. */
+const OTHER_ISSUER = 'http://127.0.0.1:8477/oidc'
+/** nexlore over plain http under a name that is not localhost. */
+const HOME = process.env.NEXLORE_E2E_HOME_NETWORK ?? 'http://nexlore.test:8471'
 const PASSWORD = 'e2e provider test password'
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the stand-in provider')
@@ -82,7 +86,7 @@ test('33: sign-in through the provider button ends in a session', async ({ page,
   await asking.getByRole('button', { name: 'Link' }).click()
   await expect(ossie).toHaveURL(/\/settings\/security\?linked=standin33/)
   // The provider by the name on its button, not by the short name in the address.
-  await expect(ossie.getByText('Your account is linked to Stand-in 33.')).toBeVisible()
+  await expect(ossie.getByText('Your account is linked to Stand-in 33 now.')).toBeVisible()
   await expect(ossie.getByTestId('my-providers').locator('li').filter({ hasText: 'Stand-in 33' })).toContainText('Linked')
   await own.close()
 
@@ -405,4 +409,147 @@ test('40: keys of an account that must still set up a second factor carry the hi
   expect(problems).toEqual([])
   // The switches are closed again, as the other specs find them.
   await page.request.put('/api/settings', { data: { api_tokens_allowed: false, mcp_allowed: false, calendar_feed_allowed: false }, headers: TAB })
+})
+
+async function next(person: Record<string, unknown>, issuer = ISSUER): Promise<void> {
+  await fetch(`${issuer}/next`, { method: 'POST', body: JSON.stringify(person) })
+}
+
+async function addEntry(page: Page, label: string, slug: string, issuer = ISSUER, more: object = {}): Promise<void> {
+  await removeEntry(page, slug)
+  const made = await page.request.post('/api/oidc/admin/providers', {
+    data: { label, slug, issuer, client_id: 'e2e-client', client_secret: `e2e-${Date.now()}`, ...more },
+    headers: TAB,
+  })
+  expect(made.ok(), await made.text()).toBe(true)
+}
+
+/** Every page the browser goes to from here on, the steps of a redirect too. */
+function visits(page: Page): Request[] {
+  const seen: Request[] = []
+  page.on('request', (sent) => {
+    if (sent.isNavigationRequest()) seen.push(sent)
+  })
+  return seen
+}
+
+/** Pictures of what is there now: wide and on a phone, light and dark (only with E2E_SHOTS). */
+async function pictures(page: Page, name: string, testId: string): Promise<void> {
+  if (!process.env.E2E_SHOTS) return
+  for (const [size, width] of [['wide', 1440], ['420', 420]] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width, height: 900 })
+      await page.getByTestId(testId).scrollIntoViewIfNeeded()
+      // The colours fade from light to dark; a picture in between shows neither.
+      await page.waitForTimeout(600)
+      await shot(page, `${name}-${size}-${colorScheme}`)
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+}
+
+const where = (sent: Request) => new URL(sent.url()).origin + new URL(sent.url()).pathname
+const inside = (url: URL) => url.origin === HOME && !url.pathname.startsWith('/login') && !url.pathname.startsWith('/api/')
+const NOBODY = { baseURL: HOME, storageState: { cookies: [], origins: [] } }
+
+test('an account without a password moves from one provider to another', async ({ page, browser }) => {
+  // The whole way under a name of the home network over plain http: the provider is another site there, so the session
+  // comes along only because its cookie is `SameSite=lax`.
+  await setAddress(page, HOME, true)
+  await addEntry(page, 'Old', 'old', ISSUER, { auto_create: true })
+  await addEntry(page, 'New', 'new', OTHER_ISSUER)
+  await next({ sub: 'anna-old', preferred_username: 'annaold' })
+  await next({ sub: 'anna-new', preferred_username: 'annaold' }, OTHER_ISSUER)
+  const own = await browser.newContext(NOBODY)
+  const anna = await own.newPage()
+  const problems = collectProblems(anna)
+  await anna.goto('/login')
+  await anna.getByRole('button', { name: 'Sign in with Old' }).click()
+  await anna.waitForURL(inside)
+
+  await anna.goto('/settings/security')
+  const box = anna.getByTestId('my-providers')
+  const old = box.getByRole('listitem').filter({ has: anna.getByText('Old', { exact: true }) })
+  const fresh = box.getByRole('listitem').filter({ has: anna.getByText('New', { exact: true }) })
+  await expect(box).toContainText('This account has no password')
+  await expect(old).toContainText('This account signs in through Old only.')
+  await expect(old.getByRole('button')).toHaveCount(0)
+  await pictures(anna, 'providers', 'my-providers')
+  await fresh.getByRole('button', { name: 'Link: New' }).click()
+  const asking = anna.getByRole('dialog')
+  await expect(asking).toContainText('Old')
+  await expect(asking.locator('input')).toHaveCount(0)
+  await shot(anna, 'providers-dialog')
+  const seen = visits(anna)
+  await asking.getByRole('button', { name: 'Link', exact: true }).click()
+  await expect(anna.getByText('Your account is linked to New now.')).toBeVisible()
+  // One click: confirmed at the old one, linked at the new one, back in the settings.
+  expect(seen.map(where)).toEqual([
+    `${ISSUER}/auth`,
+    `${HOME}/api/oidc/old/callback`,
+    `${OTHER_ISSUER}/auth`,
+    `${HOME}/api/oidc/new/callback`,
+    `${HOME}/account`,
+  ])
+
+  // Out of the old one; the new one is the last way in now and stays.
+  await old.getByRole('button', { name: 'Unlink: Old' }).click()
+  await expect(old).toContainText('Not linked')
+  await expect(fresh).toContainText('This account signs in through New only.')
+  await expect(fresh.getByRole('button')).toHaveCount(0)
+  expect(problems).toEqual([])
+  await own.close()
+
+  const again = await browser.newContext(NOBODY)
+  const visitor = await again.newPage()
+  await visitor.goto('/login')
+  await visitor.getByRole('button', { name: 'Sign in with New' }).click()
+  await visitor.waitForURL(inside)
+  expect(await visitor.evaluate(async () => (await (await fetch('/api/auth/me')).json()).name)).toBe('annaold')
+  await again.close()
+  await removeEntry(page, 'old')
+  await removeEntry(page, 'new')
+  await setAddress(page, '')
+})
+
+test('an account without a password that has to sign in again: the button leads there and back, and then it works', async ({ page, browser }) => {
+  await setAddress(page, HOME, true)
+  await addEntry(page, 'Pocket ID', 'pocket', ISSUER, { auto_create: true })
+  await next({ sub: 'berta-pocket', preferred_username: 'berta' })
+  const own = await browser.newContext(NOBODY)
+  const berta = await own.newPage()
+  await berta.goto('/login')
+  await berta.getByRole('button', { name: 'Sign in with Pocket ID' }).click()
+  await berta.waitForURL(inside)
+  // A sign-in counts as fresh for five minutes. The first refusal is put in by hand, in the server's words; the
+  // refusal itself is tested in the backend. Everything after it is the server's own.
+  await berta.route('**/api/me/profile', (route) =>
+    route.fulfill({ status: 403, json: { detail: { code: 'fresh_sign_in_required', message: '', minutes: 5, providers: [{ slug: 'pocket', label: 'Pocket ID' }] } } }), { times: 1 })
+  await berta.setViewportSize({ width: 420, height: 900 })
+  await berta.goto('/settings/profile')
+  const field = berta.getByLabel('Email', { exact: true })
+  await field.fill('berta@example.com')
+  await berta.getByTestId('profile-save').click()
+  const again = berta.getByTestId('sign-in-again').getByRole('button', { name: 'Sign in with Pocket ID' })
+  // On a phone the notice is far above the button "Save": it comes into view by itself.
+  await expect(again).toBeInViewport()
+  expect(await berta.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await pictures(berta, 'sign-in-again', 'sign-in-again')
+  const seen = visits(berta)
+  await again.click()
+  await berta.waitForURL(`${HOME}/settings/profile`)
+  await expect(field).toBeVisible()
+  expect(seen.map(where)).toEqual([`${HOME}/api/oidc/pocket/start`, `${ISSUER}/auth`, `${HOME}/api/oidc/pocket/callback`, `${HOME}/settings/profile`])
+  // Asked to sign in again, not passed through.
+  expect(new URL(seen[1].url()).searchParams.get('prompt')).toBe('login')
+  await expect(again).toHaveCount(0)
+  await field.fill('berta@example.com')
+  await berta.getByTestId('profile-save').click()
+  await expect.poll(() => berta.evaluate(async () => (await (await fetch('/api/auth/me')).json()).email)).toBe('berta@example.com')
+  await expect(again).toHaveCount(0)
+  await own.close()
+  await removeEntry(page, 'pocket')
+  await setAddress(page, '')
 })

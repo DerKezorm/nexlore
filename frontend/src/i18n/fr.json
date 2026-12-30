@@ -1219,7 +1219,6 @@
     "page": "Mon compte",
     "signOut": "Se déconnecter",
     "title": "Mon compte",
-    "linked": "Votre compte est lié à {{name}}.",
     "password": {
       "submit": "Changer le mot de passe",
       "done": "Mot de passe modifié. Les autres navigateurs doivent se reconnecter."
@@ -1227,7 +1226,6 @@
     "sessions": {
       "done": "Tous les autres navigateurs sont déconnectés."
     },
-    "unlinked": "N’est plus lié à {{name}}.",
     "signOutText": "Vous déconnecte de ce navigateur. Les autres appareils restent connectés.",
     "profileSaved": "Profil enregistré."
   },

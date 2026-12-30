@@ -7,7 +7,7 @@
  * `Box` in its card, every button of the module through `AccountButton` (kind and symbol from `BUTTONS`). The colours
  * are nexlore's (`--nexui-*` in `styles/index.css`).
  */
-import { KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -18,25 +18,35 @@ import { Avatar } from '../../components/Avatar'
 import { languageOptions, type LanguageOption } from '../../i18n'
 import { confirmOf } from '../../lib/accountButton'
 import { errorText, problemText } from '../../lib/errors'
+import { go, signInAgain } from '../../lib/providers'
 import { rememberName } from '../../lib/people'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { day } from '../../lib/when'
 import { useAuth } from '../../state/auth'
 import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, languageField, PAGES, passwordChanged, screenFields, USERNAME_MAX } from '../../vendor/nexkonten/konten'
-import { oidcErrorKey } from '../../vendor/nexoidc/oidc'
-import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
+import type { FreshSignIn } from '../../vendor/nexkonten/SecurityBoxes'
+import { MyProviders, type MyProviderCalls } from '../../vendor/nexoidc/MyProviders'
+import { Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactor, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
+import { SignInAgain } from './SignInAgain'
+
+/** The calls of the box "Sign-in providers"; a constant, so that the box reads its list once. */
+const PROVIDER_CALLS: MyProviderCalls<MyProvider> = { mine: authApi.myProviders, link: authApi.linkStart, unlink: authApi.unlink }
 
 /** What an action of these cards says afterwards, and the problem it ran into. */
 function useCardAction() {
+  const { t } = useTranslation()
   const { refresh } = useAuth()
   const [done, setDone] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  /** Where an account without a password signs in again, when that is what the refusal was about. */
+  const [again, setAgain] = useState<FreshSignIn[]>([])
   const [busy, setBusy] = useState(false)
   const run = async (action: () => Promise<unknown>, success: string) => {
     setBusy(true)
     setProblem(null)
+    setAgain([])
     setDone(null)
     try {
       await action()
@@ -50,18 +60,24 @@ function useCardAction() {
         return true
       }
       setProblem(problemText(error))
+      setAgain(signInAgain(error, t))
       return false
     } finally {
       setBusy(false)
     }
   }
-  return { done, setDone, problem, setProblem, busy, setBusy, run }
+  return { done, setDone, problem, again, busy, run }
 }
 
-function Said({ problem, done }: { problem: string | null; done: string | null }) {
+function Said({ problem, again = [], done }: { problem: string | null; again?: FreshSignIn[]; done: string | null }) {
   return (
     <div aria-live="polite" className="space-y-2 empty:hidden">
-      {problem && <Notice tone="danger">{problem}</Notice>}
+      {problem && (
+        <Notice tone="danger">
+          {problem}
+          <SignInAgain ways={again} />
+        </Notice>
+      )}
       {done && <Notice tone="ok">{done}</Notice>}
     </div>
   )
@@ -130,7 +146,7 @@ export function ProfileCard({ me }: { me: Me }) {
 
   return (
     <Card id="profile" icon={UserRound} title={t(PAGES.profile.title)} testId="profile-card">
-      <Said problem={action.problem} done={action.done} />
+      <Said problem={action.problem} again={action.again} done={action.done} />
       <Box
         title={t(picture.title)}
         hint={t(picture.hint)}
@@ -290,27 +306,14 @@ export function SignOutCard() {
  * providers of the account (link, unlink; the last link of an account without a password stays). */
 export function SecurityCard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
+  const { refresh } = useAuth()
   const [params] = useSearchParams()
   const action = useCardAction()
-  const [providers, setProviders] = useState<MyProvider[] | null>(null)
-  const loadProviders = () => authApi.myProviders().then(setProviders, () => setProviders([]))
-  useEffect(() => {
-    void loadProviders()
-  }, [])
   const [changing, setChanging] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const again = usePasswordConfirm(next)
-  const [linkPassword, setLinkPassword] = useState('')
-  const [linking, setLinking] = useState<MyProvider | null>(null)
   const [dialogProblem, setDialogProblem] = useState<string | null>(null)
-  const linkedSlug = params.get('linked')
-  const [linkedShown, setLinkedShown] = useState(!!linkedSlug)
-  const linkedLabel = providers?.find((entry) => entry.slug === linkedSlug)?.label
-  // Back from the provider with a refusal: only a known sign-in code becomes a sentence.
-  const addressError = params.get('error')
-  const [addressProblem] = useState<string | null>(addressError ? (oidcErrorKey(addressError) ? t(oidcErrorKey(addressError)!) : errorText(addressError)) : null)
-
   /** "Last changed on …" in the box Password, or that it is not known (konten 0.3.10, `passwordChanged`). */
   const changed = passwordChanged(me.password_changed_at)
   const changedLine = t(changed.text, changed.date ? { day: day(changed.date, i18n.language) } : undefined)
@@ -322,12 +325,10 @@ export function SecurityCard({ me }: { me: Me }) {
     again.clear()
     setDialogProblem(null)
   }
-  const lastLinkOf = (provider: MyProvider) => me.sign_in === 'oidc' && provider.linked && (providers ?? []).filter((entry) => entry.linked).length === 1
-  const done = action.done ?? (linkedShown && linkedLabel ? t('me.linked', { name: linkedLabel }) : null)
 
   return (
     <Card id="security" icon={ShieldCheck} title={t(PAGES.security.title)} testId="security-card">
-      <Said problem={action.problem ?? addressProblem} done={done} />
+      <Said problem={action.problem} done={action.done} />
       {me.second_factor_setup_required && <Notice tone="warn">{t('twofactor.requiredText')}</Notice>}
 
       {me.sign_in === 'password' && (
@@ -341,7 +342,6 @@ export function SecurityCard({ me }: { me: Me }) {
               testId="password-change"
               onClick={() => {
                 action.setDone(null)
-                setLinkedShown(false)
                 setChanging(true)
               }}
             />
@@ -404,80 +404,10 @@ export function SecurityCard({ me }: { me: Me }) {
         onChange={(on) => void action.run(() => authApi.newSignInMail(on), '')}
       />
 
-      {/* nexlore's own part comes after the module's (`pageOrder`): the providers, a box in this card. */}
-      {providers !== null && (providers.length > 0 || me.sign_in === 'oidc') && (
-        <Box title={t('oidc.account.title')} hint={t('oidc.account.text')} testId="my-providers">
-          <Rows label={t('oidc.account.title')}>
-            {providers.map((provider) => {
-              // The last link of an account without a password stays: it would lock the account out.
-              const lastLink = lastLinkOf(provider)
-              return (
-                <Row
-                  key={provider.slug}
-                  icon={KeyRound}
-                  name={provider.label}
-                  badge={<Badge tone={provider.linked ? 'on' : 'off'}>{provider.linked ? t('oidc.account.linked') : t('oidc.account.notLinked')}</Badge>}
-                  note={lastLink ? t('oidc.account.only', { name: provider.label }) : undefined}
-                  action={
-                    provider.linked ? (
-                      !lastLink && (
-                        <AccountButton
-                          name="oidc.account.unlink"
-                          disabled={action.busy}
-                          onClick={() =>
-                            void action.run(async () => {
-                              await authApi.unlink(provider.slug)
-                              await loadProviders()
-                            }, t('me.unlinked', { name: provider.label }))
-                          }
-                        />
-                      )
-                    ) : (
-                      me.sign_in === 'password' && (
-                        <AccountButton
-                          name="oidc.account.link"
-                          disabled={action.busy}
-                          onClick={() => {
-                            setLinkPassword('')
-                            setDialogProblem(null)
-                            setLinking(provider)
-                          }}
-                        />
-                      )
-                    )
-                  }
-                />
-              )
-            })}
-          </Rows>
-        </Box>
-      )}
-      {linking && (
-        <ConfirmDialog
-          title={`${t('oidc.account.link')}: ${linking.label}`}
-          text={t('oidc.account.text')}
-          confirm={confirmOf('oidc.account.link', t('oidc.account.link'))}
-          cancel={t('common.cancel')}
-          closeLabel={t('common.close')}
-          busy={action.busy}
-          error={dialogProblem}
-          confirmDisabled={!linkPassword}
-          onCancel={() => setLinking(null)}
-          onConfirm={() => {
-            action.setBusy(true)
-            setDialogProblem(null)
-            authApi.linkStart(linking.slug, linkPassword).then(
-              ({ url }) => window.location.assign(url),
-              (error) => {
-                setDialogProblem(problemText(error))
-                action.setBusy(false)
-              },
-            )
-          }}
-        >
-          <Field label={t('account.password')} value={linkPassword} onChange={(event) => setLinkPassword(event.target.value)} type="password" autoComplete="current-password" />
-        </ConfirmDialog>
-      )}
+      {/* nexlore's own part comes after the module's (`pageOrder`): the providers, the box of the module oidc. How the
+          account proves itself before it links says the server per row; the way back from a provider lands here with
+          `?linked=<short name>` or `?error=<code>`, and the box says what came of it. */}
+      <MyProviders<MyProvider> t={t} calls={PROVIDER_CALLS} problem={problemText} linked={params.get('linked')} error={params.get('error')} onChanged={refresh} go={go} />
     </Card>
   )
 }

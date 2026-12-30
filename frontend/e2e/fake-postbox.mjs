@@ -1,7 +1,7 @@
 // Two stand-ins for the end-to-end tests of the mail address (email.spec.ts), never anything real:
 // - a mail server (plain SMTP, no TLS, no login) that keeps every mail; GET /mails lists them, DELETE /mails empties;
-// - a sign-in provider under /oidc that a browser really goes through: /oidc/auth answers at once with a code for
-//   whoever POST /oidc/next named (sub, email, email_verified, preferred_username), the token is signed with a key
+// - a sign-in provider under /oidc that a browser really goes through: the page of /oidc/auth sends it back at once
+//   with a code for whoever POST /oidc/next named (sub, email, email_verified, preferred_username), the token is signed with a key
 //   made here at the start.
 import crypto from 'node:crypto'
 import http from 'node:http'
@@ -121,7 +121,8 @@ http
         // Whoever was named last signs in, at once: the browser goes straight back to nexlore with a code.
         const code = crypto.randomBytes(12).toString('hex')
         codes.set(code, {
-          claims: next,
+          // Asked with max_age (confirming a linking), a provider says when the person signed in; here: just now.
+          claims: url.searchParams.has('max_age') ? { ...next, auth_time: Math.floor(Date.now() / 1000) } : next,
           nonce: url.searchParams.get('nonce'),
           challenge: url.searchParams.get('code_challenge'),
           client: url.searchParams.get('client_id'),
@@ -129,8 +130,10 @@ http
         const back = new URL(url.searchParams.get('redirect_uri'))
         back.searchParams.set('code', code)
         back.searchParams.set('state', url.searchParams.get('state') ?? '')
-        response.writeHead(302, { Location: back.toString() })
-        return response.end()
+        // Back from a page of its own, as a real provider after its form. A bare redirect would still count as begun by
+        // nexlore, and the browser would send even a `SameSite=strict` session cookie along.
+        response.writeHead(200, { 'Content-Type': 'text/html' })
+        return response.end(`<!doctype html><title>Stand-in</title><script>location.replace(${JSON.stringify(back.toString())})</script>`)
       }
       if (url.pathname === '/oidc/token' && request.method === 'POST') {
         const form = new URLSearchParams(raw)

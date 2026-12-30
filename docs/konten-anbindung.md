@@ -199,8 +199,9 @@ nicht ausgeführt (`e2e/accounts.spec.ts`, `email.spec.ts`, `firststep.spec.ts`,
 Moduls. Deshalb fängt `nexpost.testing.catch_mail` nur, was in die Outbox geht. „Überall sonst abmelden“ beendet wie in
 1.16.0 auch die per OAuth verbundenen MCP-Konnektoren.
 
-**Fehlt noch:** Sichtprüfung, Playwright-Lauf (zentral), nexlore-ios (Name beim Laden auffrischen), Seite für eine
-frische Anbieter-Anmeldung vor Betreiber-Handlungen (`fresh_sign_in_required` zeigt bisher nur den Fehlertext).
+**Fehlt noch:** Sichtprüfung, Playwright-Lauf (zentral), nexlore-ios (Name beim Laden auffrischen), der Knopf
+zur frischen Anbieter-Anmeldung vor Betreiber-Handlungen (`fresh_sign_in_required` zeigt dort nur den Satz; im Profil und
+in den Kästen unter Sicherheit gibt es ihn seit konten 1.5.0, `lib/providers.ts` `signInAgain`).
 
 ## 1. Bestand heute (1.16.0)
 
