@@ -59,16 +59,21 @@ import {
 } from '../../vendor/nexkonten/konten'
 import { AccountDevicesPart } from '../../vendor/nexgeraete'
 import { Avatar, Badge, Button, ButtonGroup, Buttons, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
+import { signInAgain } from '../../lib/providers'
 import { APP_CAPS, APP_OWN_ACTIONS, listedOf } from './accountList'
+import { SignInAgain } from './SignInAgain'
 
 /** One running action at a time, with its problem as a sentence and an optional success line. */
 function useAct() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  /** What the server said, for the way to a fresh sign-in (`Said`). */
+  const [refusal, setRefusal] = useState<unknown>(null)
   const [done, setDone] = useState<string | null>(null)
   const run = useCallback(async (action: () => Promise<unknown>, success: string | null = null) => {
     setBusy(true)
     setProblem(null)
+    setRefusal(null)
     setDone(null)
     try {
       await action()
@@ -76,18 +81,27 @@ function useAct() {
       return true
     } catch (error) {
       setProblem(problemText(error))
+      setRefusal(error)
       return false
     } finally {
       setBusy(false)
     }
   }, [])
-  return { busy, problem, done, run }
+  return { busy, problem, refusal, done, run }
 }
 
-function Said({ problem, done = null }: { problem: string | null; done?: string | null }) {
+/** Under a card or a form: what went wrong, or that it worked. `refusal`: where an operator without a password has to
+ * sign in again first, the buttons to their providers stand under the sentence. */
+function Said({ problem, refusal, done = null }: { problem: string | null; refusal?: unknown; done?: string | null }) {
+  const { t } = useTranslation()
   return (
     <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
-      {problem && <Notice tone="danger">{problem}</Notice>}
+      {problem && (
+        <Notice tone="danger">
+          {problem}
+          <SignInAgain ways={signInAgain(refusal, t)} />
+        </Notice>
+      )}
       {done && <Notice tone="ok">{done}</Notice>}
     </div>
   )
@@ -158,7 +172,7 @@ export function AccountsCard() {
             />
           ))}
         </Rows>
-        <Said problem={action.problem} done={action.done} />
+        <Said problem={action.problem} refusal={action.refusal} done={action.done} />
       </Card>
 
       {invites.length > 0 && (
@@ -334,7 +348,7 @@ function ManageDialog({ row, listed, operatorHasPassword, mailServer, onClose, o
               )}
             </ButtonGroup>
           ))}
-          <Said problem={action.problem} done={action.done} />
+          <Said problem={action.problem} refusal={action.refusal} done={action.done} />
         </div>
       </Dialog>
       {pending && (
@@ -441,7 +455,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
       {asksPassword && operatorHasPassword && (
         <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
       )}
-      <Said problem={action.problem} />
+      <Said problem={action.problem} refusal={action.refusal} />
     </ConfirmDialog>
   )
 }
@@ -483,7 +497,7 @@ function NameDialog({ row, field, operatorHasPassword, onClose, onSaved }: {
         />
         <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
         {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-        <Said problem={action.problem} />
+        <Said problem={action.problem} refusal={action.refusal} />
         <div className="flex flex-wrap justify-end gap-2">
           <AccountButton name="cancel" onClick={onClose}>
             {t('common.cancel')}
@@ -569,7 +583,7 @@ function ResetLinkDialog({ row, name, mailServer, operatorHasPassword, onClose }
           />
           <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t(confirmLine(operatorHasPassword))}</p>
           {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
-          <Said problem={action.problem} />
+          <Said problem={action.problem} refusal={action.refusal} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}
@@ -635,7 +649,7 @@ function InviteDialog({ onClose, onMade }: { onClose: () => void; onMade: () => 
             />
           )}
           {fields.includes('sendMail') && <CheckboxRow label={t(INVITE_DIALOG.sendMail)} checked={send} onChange={setSend} />}
-          <Said problem={action.problem} />
+          <Said problem={action.problem} refusal={action.refusal} />
           <div className="flex flex-wrap justify-end gap-2">
             <AccountButton name="cancel" onClick={onClose}>
               {t('common.cancel')}
@@ -684,7 +698,7 @@ function StorageLimitDialog({ row, name, operatorHasPassword, onClose, onSaved }
         {operatorHasPassword && (
           <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         )}
-        <Said problem={action.problem} />
+        <Said problem={action.problem} refusal={action.refusal} />
         <Buttons end>
           {row.storage_limit ? (
             <AccountButton name={STORAGE_LIMIT_DIALOG.remove} disabled={action.busy || (operatorHasPassword && !password)} onClick={() => save(null)} />

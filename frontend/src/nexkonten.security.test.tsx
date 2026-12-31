@@ -1,4 +1,4 @@
-// Vorlage nexkonten 1.5.0
+// Vorlage nexkonten 1.5.1
 // @vitest-environment jsdom
 /**
  * Since 1.4.0: the module's boxes of "Sign-in and security" (``SecurityBoxes.tsx``) in the app: the second factor with
@@ -365,6 +365,23 @@ describe('a fresh sign-in for an account without a password (konten 1.5.0)', () 
     }
   })
 
+  it('asks for no password where the account has none (konten 1.5.1)', async () => {
+    for (const [open, id, text] of [
+      ['totp-remove', 'totp-remove-dialog', 'account.totpRemoveText'],
+      ['recovery-codes-new', 'recovery-codes-dialog', 'account.recoveryCodesNewText'],
+    ] as const) {
+      for (const withPassword of [false, true]) {
+        show(<SecondFactorBoxes key={`${id}-${withPassword}`} t={t} problem={problem} account={{ ...WITHOUT, withPassword }} calls={calls()} onChanged={() => undefined} />)
+        await settle()
+        await click(byTest(open))
+        const said = byTest(id)?.textContent
+        expect(said).toContain(t(withPassword ? text : `${text}Fresh`))
+        if (!withPassword) expect(said).not.toContain(t(text))
+        expect(byTest('own-password') !== null).toBe(withPassword)
+      }
+    }
+  })
+
   it('offers it where adding or removing a passkey is refused', async () => {
     const adding = vi.fn()
     show(<PasskeysBox key="add" t={t} problem={problem} account={WITHOUT} calls={calls({ passkeyBegin: vi.fn(refused) })} onChanged={() => undefined} signInAgain={ways(adding)} />)
@@ -448,8 +465,8 @@ describe('what still has access (konten 1.4.0)', () => {
 describe('the words of the boxes (konten 1.4.0)', () => {
   it('are there in every language of the module', () => {
     const used = [
-      'account.totpCode', 'account.totpConfirm', 'account.totpQr', 'account.totpPasswordHint', 'account.totpRemoveText', 'account.factorAtProvider', 'account.factorPasskeyHere', 'account.factorLast',
-      'account.recoveryCodesTitle', 'account.recoveryCodesLead', 'account.recoveryCodesDownload', 'account.recoveryCodesDone', 'account.recoveryCodesLow', 'account.recoveryCodesNewText',
+      'account.totpCode', 'account.totpConfirm', 'account.totpQr', 'account.totpPasswordHint', 'account.totpRemoveText', 'account.totpRemoveTextFresh', 'account.factorAtProvider', 'account.factorPasskeyHere', 'account.factorLast',
+      'account.recoveryCodesTitle', 'account.recoveryCodesLead', 'account.recoveryCodesDownload', 'account.recoveryCodesDone', 'account.recoveryCodesLow', 'account.recoveryCodesNewText', 'account.recoveryCodesNewTextFresh',
       'account.passkeyHow', 'account.passkeyRemoveText', 'account.passkeyNever', 'account.passkeysUnavailable', 'account.passkeyOnDevice', 'account.remainingAccessSeen',
       'account.signOutEverywhereText',
     ]

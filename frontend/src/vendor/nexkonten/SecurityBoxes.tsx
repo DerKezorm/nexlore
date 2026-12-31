@@ -458,7 +458,7 @@ export function SecondFactorBoxes({
       {asking === 'disable' && (
         <ConfirmDialog
           title={t('account.totpRemove')}
-          text={t('account.totpRemoveText')}
+          text={t(withPassword ? 'account.totpRemoveText' : 'account.totpRemoveTextFresh')}
           confirm={confirmOf(t, 'account.totpRemove')}
           cancel={kit.cancel}
           closeLabel={kit.close}
@@ -507,7 +507,7 @@ export function SecondFactorBoxes({
       {asking === 'renew' && (
         <ConfirmDialog
           title={t('account.recoveryCodesNew')}
-          text={t('account.recoveryCodesNewText')}
+          text={t(withPassword ? 'account.recoveryCodesNewText' : 'account.recoveryCodesNewTextFresh')}
           confirm={confirmOf(t, 'account.recoveryCodesNew')}
           cancel={kit.cancel}
           closeLabel={kit.close}

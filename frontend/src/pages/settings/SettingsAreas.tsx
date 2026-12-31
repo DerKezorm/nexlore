@@ -57,7 +57,9 @@ import type { KeyRequest } from '../../vendor/nexschluessel/schluessel'
 import { adminApi } from '../../api/client'
 import { AboutArea } from '../AboutPage'
 import { AccountNotices, ProfileCard, SecurityCard } from './AccountCards'
+import { signInAgain } from '../../lib/providers'
 import type { AreaSlug } from './areas'
+import { SignInAgain } from './SignInAgain'
 import { StorageArea } from './StorageArea'
 
 /** nexlore's client for the cards of the modules: the tab in every request, its error with `code` and values. */
@@ -300,6 +302,8 @@ function ServerSignIn({ settings, onSettings }: { settings: ServerSettings | nul
   const { me, refresh } = useAuth()
   const [view, setView] = useState<SignInView | null>(null)
   const [readiness, setReadiness] = useState<Readiness | null>(null)
+  /** A refused change, for the way to a fresh sign-in; the sentence stands in the module's page. */
+  const [refusal, setRefusal] = useState<unknown>(null)
   const load = () => {
     void api<SignInView>('/api/server/sign-in').then(setView, () => setView(null))
     void api<Readiness>('/api/server/sign-in/readiness').then(setReadiness, () => setReadiness(null))
@@ -318,6 +322,8 @@ function ServerSignIn({ settings, onSettings }: { settings: ServerSettings | nul
     authentikSaveAddress: (address, confirm) => adminApi.saveAuthentikAddress(address, confirm) as never,
   }
   return (
+    <>
+    <SignInAgain ways={signInAgain(refusal, t)} />
     <SignInPage
       t={t}
       app="nexlore"
@@ -326,7 +332,13 @@ function ServerSignIn({ settings, onSettings }: { settings: ServerSettings | nul
       publicUrl={publicUrl}
       operatorHasPassword={me?.sign_in === 'password'}
       onChange={async (change: SignInChange, password?: string) => {
-        setView(await api<SignInView>('/api/server/sign-in', { method: 'PUT', body: { ...change, current_password: password ?? '' } }))
+        setRefusal(null)
+        try {
+          setView(await api<SignInView>('/api/server/sign-in', { method: 'PUT', body: { ...change, current_password: password ?? '' } }))
+        } catch (error) {
+          setRefusal(error)
+          throw error
+        }
         load()
         await refresh()
       }}
@@ -358,5 +370,6 @@ function ServerSignIn({ settings, onSettings }: { settings: ServerSettings | nul
         />
       }
     />
+    </>
   )
 }

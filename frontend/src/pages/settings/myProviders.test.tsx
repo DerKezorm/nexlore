@@ -16,6 +16,7 @@ vi.mock('../../state/auth', () => ({
 import type { Me } from '../../api/client'
 import i18n, { changeLanguage, startI18n } from '../../i18n'
 import { ProfileCard, SecurityCard } from './AccountCards'
+import { AreaContent } from './SettingsAreas'
 
 type Reply = { status: number; body?: unknown }
 type Handler = (method: string, path: string, body: Record<string, unknown>) => Reply | null
@@ -220,6 +221,63 @@ describe('an account without a password that has to sign in again first', () => 
       act(() => root.unmount())
       root = createRoot(host)
     }
+  })
+})
+
+describe('an operator without a password that has to sign in again first', () => {
+  const BACKUP = { name: 'one.zip', size: 10, created: '2026-12-01T03:00:00Z', kind: 'manual', note: '', version: '1', uploaded: false, locked: false, readable: true, facts: {} }
+  const KIM = {
+    id: 2, name: 'kim', display_name: 'Kim', role: 'member', sign_in: 'password', email: 'kim@example.com', email_confirmed: true, language: '', two_factor: false, avatar: null,
+    created_at: '2026-11-02T10:00:00Z', last_seen_at: null, spaces: 2, locked: false, providers: [], has_password: true, storage_used: 2048,
+  }
+  /** The operator's pages read; every change is refused for want of a fresh sign-in. */
+  const refused: Handler = (method, path) => {
+    if (method !== 'GET') return FRESH
+    if (path === '/api/accounts') return { status: 200, body: [KIM] }
+    if (path.startsWith('/api/devices/')) return { status: 200, body: { count: 0, devices: [] } }
+    if (path === '/api/server/sign-in') return { status: 200, body: { password_login: true, factor_required: true, passkeys_allowed: true, passkeys: 0 } }
+    if (path.endsWith('/admin/keys')) return { status: 200, body: { keys: [] } }
+    if (path.endsWith('/authentik/address')) return { status: 200, body: { public_url: '', origin: 'https://lore.example.com', seen: 'https://lore.example.com', proposal: '', local: false, count: 0, hand: 0 } }
+    if (path === '/api/server/sign-in/readiness') return { status: 500, body: {} }
+    if (path === '/api/server/storage') return { status: 200, body: { app: 'nexlore', used: 0, parts: [], complete: true, total: 0, disk_used: 0, free: 0, nearly_full: false, where: {}, network: [] } }
+    if (path === '/api/server/storage/backups')
+      return { status: 200, body: { schedule: { every: 'daily', time: '03:00', keep: 7 }, zone: 'UTC', last: null, count: 1, kept: 0, failure: null, running: false, restore_failure: null, restored: null, restore: 'restart', download_password: false, backups: [BACKUP] } }
+    return null
+  }
+  const last = (place: string) => click([...document.querySelectorAll(`${place} button`)].at(-1))
+
+  async function open(area: 'accounts' | 'sign-in' | 'storage') {
+    scene.me = { ...WITHOUT, role: 'operator' }
+    await show(<AreaContent area={area} />, refused, `/settings/${area}?linked=entra`)
+    expect(again()).toBeNull()
+  }
+  async function leads(area: string) {
+    assign.mockReset()
+    await click(again()?.querySelector('button'))
+    expect(assign.mock.calls).toEqual([[`/api/oidc/entra/start?next=%2Fsettings%2F${area}&fresh=1`]])
+  }
+
+  it('finds the way to the provider in the dialogs of an account', async () => {
+    await open('accounts')
+    await click(document.querySelector('[data-testid="account-manage"]'))
+    await click(document.querySelector('[data-testid="manage-dialog"] [data-testid="manage-account.resetLink"]'))
+    await submit(document.querySelector<HTMLFormElement>('[data-testid="reset-link-dialog"] form'))
+    expect(document.querySelector('[data-testid="reset-link-dialog"]')!.contains(again())).toBe(true)
+    await leads('accounts')
+  })
+
+  it('finds it where the second factor stops being required', async () => {
+    await open('sign-in')
+    await click(document.querySelector('[data-testid="sign-in-factor"]'))
+    await last('[data-testid="sign-in-factor-off"]')
+    await leads('sign-in')
+  })
+
+  it('finds it where a backup is to be deleted', async () => {
+    await open('storage')
+    await last('[data-testid="backup-one.zip"]')
+    await last('[data-testid="backup-confirm-delete"]')
+    await leads('storage')
   })
 })
 
